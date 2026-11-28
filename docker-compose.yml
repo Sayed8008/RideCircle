@@ -1,0 +1,24 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: ridecircle-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ridecircle_root
+      MYSQL_DATABASE: ridecircle
+      MYSQL_USER: ridecircle_app
+      MYSQL_PASSWORD: ridecircle_app_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - ridecircle_data:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  ridecircle_data:

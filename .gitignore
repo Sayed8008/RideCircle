@@ -1,0 +1,29 @@
+### Maven / Java ###
+target/
+dependency-reduced-pom.xml
+*.class
+*.jar
+*.war
+*.ear
+!.mvn/wrapper/maven-wrapper.jar
+
+### IDE / Tooling ###
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.commandcode/
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### Logs & LaTeX Auxiliaries ###
+*.log
+*.aux
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
