@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RideCircle — Complete Desktop UI Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --text: #1E1B2E;
+    --text-2: #4A465E;
+    --muted: #6B6882;
+    --violet: #7C3AED;
+    --violet-bright: #8B5CF6;
+    --violet-soft: #EDE9FE;
+    --violet-deep: #6D28D9;
+    --gold: #E5A93B;
+    --gold-bright: #F59E0B;
+    --gold-soft: #FEF3C7;
+    --glass: rgba(255, 255, 255, 0.74);
+    --glass-strong: rgba(255, 255, 255, 0.94);
+    --glass-border: rgba(255, 255, 255, 0.96);
+    --line: rgba(124, 58, 237, 0.11);
+    --emerald: #15803D; --emerald-bg: rgba(220, 252, 231, 0.92);
+    --amber: #B45309;   --amber-bg: rgba(254, 243, 199, 0.94);
+    --rose: #BE123C;    --rose-bg: rgba(255, 228, 230, 0.92);
+
+    /* 5 Distinct Vehicle Tile Palettes */
+    --sedan-bg: #EDE9FE; --sedan-bd: rgba(139,92,246,0.28); --sedan-fg: #7C3AED;
+    --bike-bg:  #FEF3C7; --bike-bd:  rgba(217,119,6,0.28);  --bike-fg:  #D97706;
+    --micro-bg: #DBEAFE; --micro-bd: rgba(37,99,235,0.28);  --micro-fg: #2563EB;
+    --cng-bg:   #DCFCE7; --cng-bd:   rgba(21,128,61,0.28);  --cng-fg:   #15803D;
+    --rick-bg:  #FFE4E6; --rick-bd:  rgba(225,29,72,0.28);  --rick-fg:  #E11D48;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    background: #EEEAE6;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 18px; gap: 12px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .route-title, .fare, .hero-tagline, .stat-val {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  }
+
+  /* Preview Switcher */
+  .preview-bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: rgba(255,255,255,0.9); backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    padding: 6px 10px; border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(30,27,46,0.06);
+  }
+  .preview-bar span {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--violet); padding: 0 10px;
+  }
+  .preview-btn {
+    border: none; background: transparent; color: var(--muted);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12px; font-weight: 700;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .preview-btn:hover { background: var(--violet-soft); color: var(--violet-deep); }
+  .preview-btn.active {
+    background: linear-gradient(135deg, var(--violet), var(--violet-bright));
+    color: #fff; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.28);
+  }
+
+  /* Desktop Window */
+  .desktop-window {
+    width: 1220px; max-width: 100%; height: 750px;
+    border-radius: 22px; overflow: hidden;
+    position: relative; display: flex; flex-direction: column;
+    background: linear-gradient(140deg, #FEFCFA 0%, #F9F5FF 50%, #FFFDF5 100%);
+    border: 1px solid rgba(255,255,255,0.95);
+    box-shadow: 0 32px 80px rgba(30,27,46,0.13);
+  }
+  .orb { position: absolute; border-radius: 50%; filter: blur(72px); pointer-events: none; z-index: 0; }
+  .orb-1 { width: 400px; height: 400px; background: rgba(139,92,246,0.18); top: -100px; left: -50px; }
+  .orb-2 { width: 440px; height: 440px; background: rgba(245,158,11,0.16); bottom: -120px; right: -50px; }
+  .orb-3 { width: 320px; height: 320px; background: rgba(167,139,250,0.14); top: 36%; left: 42%; }
+
+  .titlebar {
+    height: 40px;
+    background: rgba(255,255,255,0.65); backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--glass-border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; z-index: 5; flex-shrink: 0;
+  }
+  .titlebar-left {
+    display: flex; align-items: center; gap: 9px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12.5px; font-weight: 700; color: var(--muted);
+  }
+  .logo-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--violet), var(--gold));
+  }
+  .win-dots { display: flex; gap: 7px; }
+  .win-dots i { width: 11px; height: 11px; border-radius: 50%; background: rgba(124,58,237,0.14); display: block; }
+
+  .screen { display: none; flex: 1; overflow: hidden; position: relative; z-index: 2; }
+  .screen.active { display: flex; }
+
+  /* ════════════════ 1. AUTH SPLIT HERO ════════════════ */
+  .auth-hero {
+    width: 47%; padding: 34px 36px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    border-right: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.32); backdrop-filter: blur(16px);
+  }
+  .hero-brand { display: flex; align-items: center; gap: 11px; }
+  .hero-logo {
+    width: 40px; height: 40px; border-radius: 13px;
+    background: linear-gradient(135deg, var(--violet), var(--violet-bright));
+    display: grid; place-items: center;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800; font-size: 16px; color: #fff;
+    box-shadow: 0 8px 22px rgba(124, 58, 237, 0.28);
+  }
+  .hero-brand h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+  .hero-stage { position: relative; height: 340px; display: flex; align-items: center; justify-content: center; }
+  .companion-wrap { display: flex; flex-direction: column; align-items: center; animation: floatBuddy 3.4s ease-in-out infinite; z-index: 3; }
+  @keyframes floatBuddy { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  .speech-bubble {
+    background: var(--glass-strong); backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    padding: 7px 15px; border-radius: 999px;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(30,27,46,0.08); margin-bottom: 6px;
+  }
+  .wave-arm { transform-origin: 34px 92px; animation: wave 1.8s ease-in-out infinite; }
+  @keyframes wave { 0%,100%{transform:rotate(0)} 50%{transform:rotate(-16deg)} }
+  .eye-blink { transform-origin: center; animation: blink 4.2s infinite; }
+  @keyframes blink { 0%,94%,100%{transform:scaleY(1)} 97%{transform:scaleY(0.1)} }
+  .hero-tagline { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; }
+  .hero-tagline span { background: linear-gradient(135deg, var(--violet), var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .auth-form-side { width: 53%; display: flex; align-items: center; justify-content: center; padding: 36px; }
+  .glass-card {
+    background: var(--glass); backdrop-filter: blur(22px);
+    border: 1px solid var(--glass-border); border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(30,27,46,0.07);
+  }
+  .auth-card { width: 100%; max-width: 410px; padding: 28px; }
+  .segmented {
+    display: grid; grid-template-columns: 1fr 1fr;
+    background: rgba(237, 233, 254, 0.5); border: 1px solid var(--line);
+    border-radius: 12px; padding: 4px; margin-bottom: 20px;
+  }
+  .seg-btn {
+    border: none; background: transparent; color: var(--muted); padding: 9px; border-radius: 9px;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .seg-btn.active { background: #fff; color: var(--violet); box-shadow: 0 3px 10px rgba(124,58,237,0.10); }
+
+  .field { margin-bottom: 13px; }
+  .field label {
+    display: block; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 5px;
+  }
+  .input {
+    width: 100%; background: rgba(255,255,255,0.82); border: 1.5px solid rgba(124,58,237,0.12);
+    border-radius: 11px; padding: 10px 13px; color: var(--text); font-family: 'Inter', sans-serif;
+    font-size: 13.5px; font-weight: 500; outline: none; transition: all 0.2s;
+  }
+  .input:focus { background: #fff; border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124,58,237,0.14); }
+  .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+  .role-card {
+    background: rgba(255,255,255,0.65); border: 1.5px solid var(--line); border-radius: 12px;
+    padding: 10px; cursor: pointer; text-align: center;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700; color: var(--muted);
+  }
+  .role-card.active { border-color: var(--violet); background: rgba(237,233,254,0.65); color: var(--violet-deep); }
+
+  .btn {
+    border: none; border-radius: 11px; padding: 8px 14px;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; transition: transform 0.15s, filter 0.15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+  .btn-primary { background: linear-gradient(135deg, var(--violet), var(--violet-bright)); color: #fff; box-shadow: 0 6px 18px rgba(124,58,237,0.24); }
+  .btn-gold { background: linear-gradient(135deg, #E5A93B, #F59E0B); color: #422006; box-shadow: 0 6px 18px rgba(245,158,11,0.24); }
+  .btn-emerald { background: var(--emerald-bg); color: var(--emerald); }
+  .btn-rose { background: var(--rose-bg); color: var(--rose); }
+  .btn-ghost { background: rgba(255,255,255,0.82); color: var(--text-2); border: 1px solid var(--line); }
+  .btn-full { width: 100%; padding: 11px; font-size: 13px; }
+
+  .demo-row { display: flex; align-items: center; justify-content: space-between; margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); }
+  .demo-row span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .chip { background: var(--violet-soft); border: 1px solid rgba(124,58,237,0.22); color: var(--violet-deep); padding: 5px 11px; border-radius: 999px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+
+  /* ════════════════ APP SHELL ════════════════ */
+  .sidebar {
+    width: 222px; background: rgba(255,255,255,0.58); backdrop-filter: blur(20px);
+    border-right: 1px solid var(--glass-border); padding: 18px 13px;
+    display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0;
+  }
+  .user-pill {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.78); border: 1px solid var(--glass-border);
+    border-radius: 13px; padding: 9px; margin: 16px 0 18px; cursor: pointer; transition: all 0.2s;
+  }
+  .user-pill:hover { background: #fff; border-color: var(--violet-bright); }
+  .avatar { width: 36px; height: 36px; border-radius: 10px; background: var(--violet-soft); display: grid; place-items: center; flex-shrink: 0; }
+  .user-meta b { display: block; font-size: 12.5px; font-weight: 700; }
+  .user-meta small { font-size: 10px; font-weight: 800; letter-spacing: 0.05em; color: var(--violet); }
+
+  .nav-list { display: flex; flex-direction: column; gap: 5px; }
+  .nav-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border-radius: 11px;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700; color: var(--muted);
+    cursor: pointer; border: 1px solid transparent; transition: all 0.2s;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.65); color: var(--text); }
+  .nav-item.active { color: var(--violet-deep); background: rgba(255,255,255,0.92); border-color: var(--glass-border); box-shadow: 0 4px 12px rgba(124,58,237,0.08); }
+  .nav-count { background: var(--gold); color: #422006; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+
+  .buddy-tip {
+    display: flex; align-items: center; gap: 9px;
+    background: rgba(255,255,255,0.74); border: 1px solid var(--glass-border);
+    border-radius: 13px; padding: 9px 10px; margin-bottom: 10px;
+  }
+  .buddy-tip span { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 700; color: var(--text-2); line-height: 1.3; }
+
+  .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar {
+    height: 62px; padding: 0 22px;
+    background: rgba(255,255,255,0.52); backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--glass-border);
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .topbar h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.025em; }
+
+  .split-workspace { flex: 1; display: grid; grid-template-columns: 1.22fr 0.78fr; gap: 16px; padding: 18px 20px; overflow: hidden; }
+  .single-workspace { flex: 1; padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .feed-col { display: flex; flex-direction: column; gap: 11px; overflow-y: auto; padding-right: 4px; }
+  .feed-col::-webkit-scrollbar, .single-workspace::-webkit-scrollbar { width: 5px; }
+  .feed-col::-webkit-scrollbar-thumb, .single-workspace::-webkit-scrollbar-thumb { background: rgba(124,58,237,0.20); border-radius: 999px; }
+
+  .filter-bar {
+    display: flex; gap: 8px; align-items: center;
+    background: var(--glass); backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border); padding: 9px 12px; border-radius: 14px;
+  }
+  .select {
+    background: rgba(255,255,255,0.88); border: 1px solid var(--line);
+    color: var(--text); padding: 8px 11px; border-radius: 10px;
+    font-size: 12.5px; font-weight: 600; outline: none;
+  }
+
+  /* Vehicle Filter Chips */
+  .vehicle-filters { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .vf-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; border: 1.5px solid var(--line);
+    background: rgba(255,255,255,0.7); color: var(--muted); transition: all 0.2s;
+  }
+  .vf-chip:hover { background: #fff; color: var(--text); }
+  .vf-chip.active { color: #fff; border-color: transparent; }
+  .vf-chip.active.vf-all   { background: linear-gradient(135deg, var(--violet), var(--violet-bright)); }
+  .vf-chip.active.vf-sedan { background: var(--sedan-fg); }
+  .vf-chip.active.vf-bike  { background: var(--bike-fg); }
+  .vf-chip.active.vf-micro { background: var(--micro-fg); }
+  .vf-chip.active.vf-cng   { background: var(--cng-fg); }
+  .vf-chip.active.vf-rick  { background: var(--rick-fg); }
+
+  /* Ride Card & Nested Accordion Wrapper */
+  .ride-group { display: flex; flex-direction: column; }
+  .ride-card {
+    background: var(--glass); backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-border); border-radius: 16px;
+    padding: 13px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    box-shadow: 0 6px 20px rgba(30,27,46,0.04);
+    cursor: pointer; transition: all 0.22s ease;
+    position: relative; z-index: 2;
+  }
+  .ride-card:hover, .ride-card.selected {
+    background: var(--glass-strong); border-color: var(--violet-bright);
+    transform: translateY(-1px); box-shadow: 0 12px 26px rgba(124,58,237,0.11);
+  }
+  .ride-group.open .ride-card { border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; border-color: var(--violet-bright); background: var(--glass-strong); }
+
+  /* Nested Sub-Tiles Dropdown for Host Requests */
+  .sub-drawer {
+    display: none;
+    margin: 0 10px;
+    padding: 10px 12px 12px;
+    background: rgba(237, 233, 254, 0.42);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(139, 92, 246, 0.22);
+    border-top: none;
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ride-group.open .sub-drawer { display: flex; }
+  .sub-tile {
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid var(--glass-border);
+    border-radius: 11px;
+    padding: 9px 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .sub-tile-left { display: flex; align-items: center; gap: 10px; }
+  .mini-avatar {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--gold-soft); color: var(--amber);
+    display: grid; place-items: center;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 800;
+  }
+  .sub-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .sub-meta { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  .req-toggle {
+    background: var(--amber-bg); color: var(--amber);
+    border: 1px solid rgba(217,119,6,0.22);
+    padding: 5px 10px; border-radius: 999px;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 800;
+    cursor: pointer;
+  }
+
+  .card-left { display: flex; align-items: center; gap: 13px; }
+  .vehicle-badge {
+    width: 54px; height: 46px; border-radius: 12px;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .vehicle-badge.sedan { background: var(--sedan-bg); border: 1px solid var(--sedan-bd); }
+  .vehicle-badge.bike  { background: var(--bike-bg);  border: 1px solid var(--bike-bd); }
+  .vehicle-badge.micro { background: var(--micro-bg); border: 1px solid var(--micro-bd); }
+  .vehicle-badge.cng   { background: var(--cng-bg);   border: 1px solid var(--cng-bd); }
+  .vehicle-badge.rick  { background: var(--rick-bg);  border: 1px solid var(--rick-bd); }
+
+  .route-title { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 5px; }
+  .dot-p { width: 8px; height: 8px; border-radius: 50%; background: var(--violet); }
+  .r-line { width: 26px; height: 2px; background: linear-gradient(90deg, var(--violet), var(--gold)); border-radius: 99px; }
+  .dot-d { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+
+  .meta-row { display: flex; align-items: center; gap: 11px; font-size: 11.5px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rating-tag { color: var(--amber); font-weight: 800; }
+  .seat-dots { display: inline-flex; align-items: center; gap: 3px; }
+  .seat-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--violet-bright); }
+  .seat-dot.taken { background: #D6D3E0; }
+
+  .card-right { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+  .fare { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pill { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; padding: 4px 9px; border-radius: 999px; }
+  .pill-available, .pill-accepted { background: var(--emerald-bg); color: var(--emerald); }
+  .pill-pending { background: var(--amber-bg); color: var(--amber); }
+  .pill-full, .pill-rejected { background: var(--rose-bg); color: var(--rose); }
+  .pill-completed { background: var(--violet-soft); color: var(--violet-deep); }
+  .timer-pill {
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 800;
+    font-variant-numeric: tabular-nums; padding: 4px 9px; border-radius: 999px;
+    background: var(--violet-soft); color: var(--violet-deep);
+  }
+  .timer-pill.urgent { background: var(--rose-bg); color: var(--rose); animation: pulseTimer 1s infinite; }
+  @keyframes pulseTimer { 0%,100%{opacity:1} 50%{opacity:0.65} }
+
+  /* Live Map */
+  .map-panel {
+    background: var(--glass); backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border); border-radius: 18px;
+    padding: 14px; display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 10px 30px rgba(30,27,46,0.05); overflow: hidden;
+  }
+  .map-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .live-badge { display: inline-flex; align-items: center; gap: 6px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 800; color: var(--emerald); background: var(--emerald-bg); padding: 4px 10px; border-radius: 999px; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; animation: blinkLive 1.4s infinite; }
+  @keyframes blinkLive { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .map-canvas { flex: 1; background: linear-gradient(160deg, #FEFCFA 0%, #F9F5FF 100%); border: 1px solid var(--line); border-radius: 14px; position: relative; overflow: hidden; }
+  .map-canvas svg { width: 100%; height: 100%; }
+  .map-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 700; fill: var(--muted); }
+  .map-footer { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.78); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px 13px; }
+  .map-footer b { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; }
+  .map-footer small { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+  /* Profile Screen */
+  .profile-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 16px; }
+  .profile-hero-card { padding: 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-top: 6px; }
+  .stat-box { background: rgba(255,255,255,0.78); border: 1px solid var(--glass-border); border-radius: 13px; padding: 12px 8px; }
+  .stat-val { font-size: 19px; font-weight: 800; color: var(--violet-deep); }
+  .stat-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; color: var(--text-2); margin-bottom: 8px; }
+  .bar-track { flex: 1; height: 8px; background: rgba(124,58,237,0.10); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--violet)); border-radius: 999px; }
+
+  /* Modals & Star Rating */
+  .modal-backdrop { position: absolute; inset: 0; background: rgba(30,27,46,0.32); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 20; }
+  .modal-backdrop.open { display: flex; }
+  .modal { width: 450px; padding: 24px; background: rgba(255,255,255,0.92); backdrop-filter: blur(22px); border: 1px solid #fff; border-radius: 20px; box-shadow: 0 28px 70px rgba(30,27,46,0.18); }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+  .vehicle-pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 14px; }
+  .v-opt { background: rgba(255,255,255,0.75); border: 1.5px solid var(--line); border-radius: 11px; padding: 8px 4px; text-align: center; cursor: pointer; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .v-opt.active { border-color: var(--violet); background: var(--violet-soft); color: var(--violet-deep); }
+
+  .stars-pick { display: flex; justify-content: center; gap: 10px; margin: 14px 0; }
+  .star-btn { font-size: 30px; background: none; border: none; cursor: pointer; color: #D6D3E0; transition: transform 0.15s, color 0.15s; }
+  .star-btn.lit { color: var(--gold-bright); transform: scale(1.1); }
+  .tag-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .rate-tag { padding: 6px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--violet-soft); color: var(--violet-deep); border: 1px solid transparent; cursor: pointer; }
+  .rate-tag.active { border-color: var(--violet); background: #fff; }
+
+  .toast { position: absolute; bottom: 18px; right: 22px; background: rgba(255,255,255,0.95); backdrop-filter: blur(14px); border: 1.5px solid var(--violet-bright); color: var(--text); padding: 10px 16px; border-radius: 13px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12.5px; font-weight: 700; box-shadow: 0 12px 30px rgba(30,27,46,0.14); display: none; align-items: center; gap: 8px; z-index: 30; }
+  .toast.show { display: flex; }
+</style>
+</head>
+<body>
+
+  <div class="preview-bar">
+    <span>All Screens</span>
+    <button class="preview-btn active" onclick="showScreen('auth')">Auth Hero</button>
+    <button class="preview-btn" onclick="showScreen('finder')">Finder: Rides</button>
+    <button class="preview-btn" onclick="showScreen('bookings')">Finder: Bookings & Rate</button>
+    <button class="preview-btn" onclick="showScreen('host')">Host: Rides & Sub-Tiles</button>
+    <button class="preview-btn" onclick="showScreen('profile')">Profile & Ratings</button>
+  </div>
+
+  <div class="desktop-window">
+    <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+    <div class="titlebar">
+      <div class="titlebar-left"><span class="logo-dot"></span> RideCircle Desktop</div>
+      <div class="win-dots"><i></i><i></i><i></i></div>
+    </div>
+
+    <!-- ═══ 1. AUTH HERO ═══ -->
+    <div id="screen-auth" class="screen active">
+      <div class="auth-hero">
+        <div class="hero-brand"><div class="hero-logo">RC</div><h1>RideCircle</h1></div>
+        <div class="hero-stage">
+          <div class="companion-wrap">
+            <div class="speech-bubble" id="buddy-speech">Ready to ride?</div>
+            <svg width="142" height="142" viewBox="0 0 140 140">
+              <ellipse cx="70" cy="128" rx="34" ry="7" fill="rgba(30,27,46,0.07)" />
+              <g class="wave-arm">
+                <path d="M36,88 C22,78 18,64 24,56" fill="none" stroke="#7C3AED" stroke-width="10" stroke-linecap="round"/>
+                <circle cx="24" cy="55" r="6" fill="#FDE68A" stroke="#1E1B2E" stroke-width="2"/>
+              </g>
+              <path d="M104,88 C115,94 116,104 110,108" fill="none" stroke="#7C3AED" stroke-width="10" stroke-linecap="round"/>
+              <rect x="42" y="76" width="56" height="44" rx="22" fill="#7C3AED" stroke="#1E1B2E" stroke-width="2.5"/>
+              <path d="M58,92 L82,92" stroke="#C4B5FD" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="70" cy="54" r="28" fill="#FEF3C7" stroke="#1E1B2E" stroke-width="2.5"/>
+              <path d="M40,52 C40,30 53,20 70,20 C87,20 100,30 100,52 Z" fill="#E5A93B" stroke="#1E1B2E" stroke-width="2.5"/>
+              <rect x="49" y="34" width="42" height="13" rx="6.5" fill="#FEF3C7" stroke="#1E1B2E" stroke-width="2"/>
+              <path d="M56,38 L66,38" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+              <g class="eye-blink">
+                <circle cx="60" cy="58" r="3.4" fill="#1E1B2E"/><circle cx="80" cy="58" r="3.4" fill="#1E1B2E"/>
+                <circle cx="61" cy="56.8" r="1.1" fill="#FFFFFF"/><circle cx="81" cy="56.8" r="1.1" fill="#FFFFFF"/>
+              </g>
+              <ellipse cx="52" cy="64" rx="4.5" ry="2.5" fill="#FDA4AF"/><ellipse cx="88" cy="64" rx="4.5" ry="2.5" fill="#FDA4AF"/>
+              <path d="M63,66 Q70,73 77,66" fill="none" stroke="#1E1B2E" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+        <div class="hero-tagline">Campus.<br><span>Shared. Instant.</span></div>
+      </div>
+
+      <div class="auth-form-side">
+        <div class="glass-card auth-card">
+          <div class="segmented">
+            <button id="tab-login" class="seg-btn active" onclick="toggleAuthTab('login')">Sign In</button>
+            <button id="tab-register" class="seg-btn" onclick="toggleAuthTab('register')">Register</button>
+          </div>
+          <div id="register-fields" style="display:none;">
+            <div class="grid-2">
+              <div class="field"><label>Name</label><input class="input" placeholder="Full name" /></div>
+              <div class="field"><label>Student ID</label><input class="input" placeholder="20255103..." /></div>
+            </div>
+            <div class="role-grid">
+              <div class="role-card active" onclick="selectRole(this)">Ride Host</div>
+              <div class="role-card" onclick="selectRole(this)">Ride Finder</div>
+            </div>
+          </div>
+          <div class="field"><label>Email</label><input class="input" value="finder1@demo.bd" /></div>
+          <div class="field"><label>Password</label><input class="input" type="password" value="demo123" /></div>
+          <button class="btn btn-primary btn-full" onclick="showScreen('finder')">Continue</button>
+          <div class="demo-row">
+            <span>Quick Demo</span>
+            <div style="display:flex;gap:8px;">
+              <button class="chip" onclick="showScreen('host'); toast('Signed in as Host 1')">Host 1</button>
+              <button class="chip" onclick="showScreen('finder'); toast('Signed in as Finder 1')">Finder 1</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 2. FINDER: RIDES + LIVE MAP + 5 VEHICLES ═══ -->
+    <div id="screen-finder" class="screen">
+      <aside class="sidebar">
+        <div>
+          <div class="hero-brand"><div class="hero-logo" style="width:32px;height:32px;font-size:13px;">RC</div><h1 style="font-size:17px;">RideCircle</h1></div>
+          <div class="user-pill" onclick="showScreen('profile')">
+            <div class="avatar"><svg width="24" height="24" viewBox="0 0 60 60"><circle cx="30" cy="33" r="18" fill="#FEF3C7" stroke="#1E1B2E" stroke-width="2.5"/><path d="M12,31 C12,16 20,10 30,10 C40,10 48,16 48,31 Z" fill="#E5A93B" stroke="#1E1B2E" stroke-width="2.5"/><circle cx="24" cy="35" r="2.3" fill="#1E1B2E"/><circle cx="36" cy="35" r="2.3" fill="#1E1B2E"/><path d="M25,41 Q30,45 35,41" fill="none" stroke="#1E1B2E" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+            <div class="user-meta"><b>Demo Finder 1</b><small>FINDER · ★ 4.9</small></div>
+          </div>
+          <nav class="nav-list">
+            <div class="nav-item active" onclick="showScreen('finder')">Finder <span class="nav-count">2</span></div>
+            <div class="nav-item" onclick="showScreen('host')">Host</div>
+            <div class="nav-item" onclick="showScreen('profile')">Profile</div>
+          </nav>
+        </div>
+        <button class="btn btn-ghost btn-full" onclick="showScreen('auth')">Logout</button>
+      </aside>
+
+      <main class="main-area">
+        <div class="topbar">
+          <h2>Finder</h2>
+          <div class="segmented" style="margin:0;width:210px;">
+            <button class="seg-btn active" onclick="showScreen('finder')">Rides</button>
+            <button class="seg-btn" onclick="showScreen('bookings')">Bookings</button>
+          </div>
+        </div>
+        <div class="split-workspace">
+          <div class="feed-col">
+            <div class="filter-bar">
+              <select class="select"><option>All Areas</option><option>Ashulia</option><option>Savar</option><option>Mirpur</option><option>Farmgate</option></select>
+              <button class="btn btn-primary" onclick="toast('Filtered rides')">Search</button>
+              <button class="btn btn-ghost" onclick="filterVehicle('all', document.querySelector('.vf-all'))">Reset</button>
+            </div>
+
+            <!-- 5 Vehicle Filter Chips -->
+            <div class="vehicle-filters">
+              <button class="vf-chip vf-all active" onclick="filterVehicle('all',this)">All</button>
+              <button class="vf-chip vf-sedan" onclick="filterVehicle('sedan',this)">Sedan</button>
+              <button class="vf-chip vf-bike" onclick="filterVehicle('bike',this)">Scooter</button>
+              <button class="vf-chip vf-micro" onclick="filterVehicle('micro',this)">Microbus</button>
+              <button class="vf-chip vf-cng" onclick="filterVehicle('cng',this)">CNG</button>
+              <button class="vf-chip vf-rick" onclick="filterVehicle('rick',this)">Rickshaw</button>
+            </div>
+
+            <!-- Sedan -->
+            <div class="ride-card selected" data-vehicle="sedan" onclick="selectRide(this,'Ashulia','Farmgate','Sedan · 35 min','M55,65 Q175,90 230,175')">
+              <div class="card-left">
+                <div class="vehicle-badge sedan"><svg width="38" height="24" viewBox="0 0 48 28"><path d="M8,16 L13,8 L31,8 L37,16 L43,17 C44,17 45,18 45,20 L45,22 L3,22 L3,18 C3,17 5,16 8,16 Z" fill="#7C3AED"/><path d="M15,10 L29,10 L33,15 L11,15 Z" fill="#EDE9FE"/><circle cx="13" cy="22" r="4" fill="#1E1B2E"/><circle cx="35" cy="22" r="4" fill="#1E1B2E"/></svg></div>
+                <div>
+                  <div class="route-title"><span class="dot-p"></span>Ashulia<span class="r-line"></span><span class="dot-d"></span>Farmgate</div>
+                  <div class="meta-row"><span>Demo Host 1</span><span class="rating-tag">★ 4.9</span><span class="timer-pill" data-sec="1480">24m left</span><span class="seat-dots"><i class="seat-dot"></i><i class="seat-dot"></i><i class="seat-dot"></i> 3 left</span></div>
+                </div>
+              </div>
+              <div class="card-right"><span class="fare">৳150</span><button class="btn btn-primary" onclick="event.stopPropagation(); toast('Requested 1 seat (60s to respond)')">Request</button></div>
+            </div>
+
+            <!-- CNG -->
+            <div class="ride-card" data-vehicle="cng" onclick="selectRide(this,'Savar','Mirpur','CNG · 28 min','M65,120 Q105,115 140,125')">
+              <div class="card-left">
+                <div class="vehicle-badge cng" title="CNG">
+                  <svg width="38" height="24" viewBox="0 0 48 28">
+                    <path d="M10,20 L10,12 C10,7 16,6 26,6 C34,6 38,10 39,16 L42,18 L42,21 L8,21 Z" fill="#15803D"/>
+                    <path d="M14,10 L24,10 L24,15 L13,15 Z" fill="#DCFCE7"/>
+                    <rect x="27" y="10" width="9" height="6" rx="1.5" fill="#FDE047"/>
+                    <circle cx="13" cy="22" r="3.8" fill="#1E1B2E"/><circle cx="37" cy="22" r="3.8" fill="#1E1B2E"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="route-title"><span class="dot-p"></span>Savar<span class="r-line"></span><span class="dot-d"></span>Mirpur</div>
+                  <div class="meta-row"><span>Tanvir H.</span><span class="rating-tag">★ 4.8</span><span class="timer-pill urgent" data-sec="48">48s</span><span class="seat-dots"><i class="seat-dot"></i><i class="seat-dot"></i> 2 left</span></div>
+                </div>
+              </div>
+              <div class="card-right"><span class="fare">৳80</span><button class="btn btn-primary" onclick="event.stopPropagation(); toast('Requested 1 seat (60s to respond)')">Request</button></div>
+            </div>
+
+            <!-- Rickshaw -->
+            <div class="ride-card" data-vehicle="rick" onclick="selectRide(this,'Dhanmondi','Farmgate','Rickshaw · 15 min','M195,205 Q210,190 230,175')">
+              <div class="card-left">
+                <div class="vehicle-badge rick" title="Rickshaw">
+                  <svg width="38" height="24" viewBox="0 0 48 28">
+                    <path d="M10,16 L10,7 C16,5 22,7 24,14 L24,19 L10,19 Z" fill="#E11D48"/>
+                    <path d="M24,18 L34,12 L38,20" fill="none" stroke="#1E1B2E" stroke-width="2.2" stroke-linecap="round"/>
+                    <circle cx="15" cy="21" r="4.5" fill="none" stroke="#1E1B2E" stroke-width="2.2"/>
+                    <circle cx="38" cy="21" r="4.5" fill="none" stroke="#1E1B2E" stroke-width="2.2"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="route-title"><span class="dot-p"></span>Dhanmondi<span class="r-line"></span><span class="dot-d"></span>Farmgate</div>
+                  <div class="meta-row"><span>Nadia K.</span><span class="rating-tag">★ 5.0</span><span class="timer-pill" data-sec="210">4m left</span><span class="seat-dots"><i class="seat-dot"></i> 1 left</span></div>
+                </div>
+              </div>
+              <div class="card-right"><span class="fare">৳45</span><button class="btn btn-primary" onclick="event.stopPropagation(); toast('Requested 1 seat (PENDING)')">Request</button></div>
+            </div>
+
+            <!-- Scooter -->
+            <div class="ride-card" data-vehicle="bike" onclick="selectRide(this,'Mirpur','Uttara','Scooter · 22 min','M140,125 Q200,85 265,70')">
+              <div class="card-left">
+                <div class="vehicle-badge bike"><svg width="36" height="24" viewBox="0 0 48 28"><circle cx="12" cy="20" r="5" fill="none" stroke="#1E1B2E" stroke-width="2.5"/><circle cx="36" cy="20" r="5" fill="none" stroke="#1E1B2E" stroke-width="2.5"/><path d="M12,20 L21,11 L30,11 L36,20 M21,11 L18,7" fill="none" stroke="#D97706" stroke-width="2.8" stroke-linecap="round"/></svg></div>
+                <div>
+                  <div class="route-title"><span class="dot-p"></span>Mirpur<span class="r-line"></span><span class="dot-d"></span>Uttara</div>
+                  <div class="meta-row"><span>Demo Host 2</span><span class="rating-tag">★ 4.7</span><span class="timer-pill" data-sec="600">10m left</span><span class="seat-dots"><i class="seat-dot"></i> 1 left</span></div>
+                </div>
+              </div>
+              <div class="card-right"><span class="fare">৳100</span><button class="btn btn-primary" onclick="event.stopPropagation(); toast('Requested 1 seat (PENDING)')">Request</button></div>
+            </div>
+
+            <!-- Microbus -->
+            <div class="ride-card" data-vehicle="micro" onclick="selectRide(this,'Savar','Dhanmondi','Microbus · 42 min','M65,120 Q135,175 195,205')">
+              <div class="card-left">
+                <div class="vehicle-badge micro"><svg width="38" height="24" viewBox="0 0 48 28"><rect x="4" y="7" width="39" height="15" rx="4" fill="#2563EB"/><rect x="8" y="10" width="9" height="5" rx="1" fill="#DBEAFE"/><rect x="20" y="10" width="9" height="5" rx="1" fill="#DBEAFE"/><rect x="32" y="10" width="8" height="5" rx="1" fill="#DBEAFE"/><circle cx="13" cy="22" r="3.8" fill="#1E1B2E"/><circle cx="35" cy="22" r="3.8" fill="#1E1B2E"/></svg></div>
+                <div>
+                  <div class="route-title"><span class="dot-p"></span>Savar<span class="r-line"></span><span class="dot-d"></span>Dhanmondi</div>
+                  <div class="meta-row"><span>Demo Host 1</span><span class="rating-tag">★ 4.9</span><span class="timer-pill" data-sec="2400">40m left</span><span class="seat-dots"><i class="seat-dot"></i><i class="seat-dot"></i><i class="seat-dot"></i><i class="seat-dot"></i> 4 left</span></div>
+                </div>
+              </div>
+              <div class="card-right"><span class="fare">৳200</span><button class="btn btn-primary" onclick="event.stopPropagation(); toast('Requested 1 seat (PENDING)')">Request</button></div>
+            </div>
+          </div>
+
+          <div class="map-panel">
+            <div class="map-header"><h3 style="font-size:14px;">Live Route Map</h3><span class="live-badge"><i class="live-dot"></i> LIVE</span></div>
+            <div class="map-canvas">
+              <svg viewBox="0 0 340 280">
+                <path d="M0,130 Q90,100 180,145 T340,120" fill="none" stroke="rgba(167,139,250,0.18)" stroke-width="14"/>
+                <path d="M35,55 L140,125 L265,70 M65,120 L140,125 L195,205 M140,125 L230,175 L295,150" fill="none" stroke="rgba(124,58,237,0.14)" stroke-width="1.5" stroke-dasharray="3 3"/>
+                <path id="live-route-path" d="M55,65 Q175,90 230,175" fill="none" stroke="#7C3AED" stroke-width="3.5" stroke-linecap="round"/>
+                <circle r="5.5" fill="#E5A93B" stroke="#fff" stroke-width="2"><animateMotion id="live-motion" dur="2.8s" repeatCount="indefinite" path="M55,65 Q175,90 230,175" /></circle>
+                <circle cx="55" cy="65" r="5" fill="#7C3AED"/><text x="38" y="53" class="map-label">Ashulia</text>
+                <circle cx="65" cy="120" r="4" fill="#A09CB5"/><text x="32" y="135" class="map-label">Savar</text>
+                <circle cx="140" cy="125" r="4" fill="#A09CB5"/><text x="122" y="114" class="map-label">Mirpur</text>
+                <circle cx="265" cy="70" r="4" fill="#A09CB5"/><text x="248" y="58" class="map-label">Uttara</text>
+                <circle cx="230" cy="175" r="5" fill="#E5A93B"/><text x="208" y="193" class="map-label">Farmgate</text>
+                <circle cx="195" cy="205" r="4" fill="#A09CB5"/><text x="165" y="222" class="map-label">Dhanmondi</text>
+                <circle cx="295" cy="150" r="4" fill="#A09CB5"/><text x="274" y="166" class="map-label">Banani</text>
+              </svg>
+            </div>
+            <div class="map-footer"><div><b id="map-route-title">Ashulia → Farmgate</b><br><small id="map-route-sub">Sedan · 35 min</small></div><span class="pill pill-available">Active</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ═══ 3. FINDER: MY BOOKINGS + RIDE RATING ═══ -->
+    <div id="screen-bookings" class="screen">
+      <aside class="sidebar">
+        <div>
+          <div class="hero-brand"><div class="hero-logo" style="width:32px;height:32px;font-size:13px;">RC</div><h1 style="font-size:17px;">RideCircle</h1></div>
+          <div class="user-pill" onclick="showScreen('profile')">
+            <div class="avatar"><svg width="24" height="24" viewBox="0 0 60 60"><circle cx="30" cy="33" r="18" fill="#FEF3C7" stroke="#1E1B2E" stroke-width="2.5"/><path d="M12,31 C12,16 20,10 30,10 C40,10 48,16 48,31 Z" fill="#E5A93B" stroke="#1E1B2E" stroke-width="2.5"/><circle cx="24" cy="35" r="2.3" fill="#1E1B2E"/><circle cx="36" cy="35" r="2.3" fill="#1E1B2E"/><path d="M25,41 Q30,45 35,41" fill="none" stroke="#1E1B2E" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+            <div class="user-meta"><b>Demo Finder 1</b><small>FINDER · ★ 4.9</small></div>
+          </div>
+          <nav class="nav-list">
+            <div class="nav-item active" onclick="showScreen('finder')">Finder <span class="nav-count">2</span></div>
+            <div class="nav-item" onclick="showScreen('host')">Host</div>
+            <div class="nav-item" onclick="showScreen('profile')">Profile</div>
+          </nav>
+        </div>
+        <button class="btn btn-ghost btn-full" onclick="showScreen('auth')">Logout</button>
+      </aside>
+
+      <main class="main-area">
+        <div class="topbar">
+          <h2>Finder</h2>
+          <div class="segmented" style="margin:0;width:210px;">
+            <button class="seg-btn" onclick="showScreen('finder')">Rides</button>
+            <button class="seg-btn active" onclick="showScreen('bookings')">Bookings</button>
+          </div>
+        </div>
+        <div class="single-workspace">
+          <div class="ride-card">
+            <div class="card-left">
+              <div class="vehicle-badge sedan"><svg width="38" height="24" viewBox="0 0 48 28"><path d="M8,16 L13,8 L31,8 L37,16 L43,17 C44,17 45,18 45,20 L45,22 L3,22 L3,18 C3,17 5,16 8,16 Z" fill="#7C3AED"/><path d="M15,10 L29,10 L33,15 L11,15 Z" fill="#EDE9FE"/><circle cx="13" cy="22" r="4" fill="#1E1B2E"/><circle cx="35" cy="22" r="4" fill="#1E1B2E"/></svg></div>
+              <div><div class="route-title"><span class="dot-p"></span>Ashulia<span class="r-line"></span><span class="dot-d"></span>Farmgate</div><div class="meta-row"><span>1 seat</span><span class="timer-pill urgent" data-sec="44" data-total="60">44s</span></div></div>
+            </div>
+            <div class="card-right"><span class="fare">৳150</span><span class="pill pill-pending">PENDING</span><button class="btn btn-rose" onclick="toast('Booking cancelled')">Cancel</button></div>
+          </div>
+
+          <div class="ride-card">
+            <div class="card-left">
+              <div class="vehicle-badge cng"><svg width="38" height="24" viewBox="0 0 48 28"><path d="M10,20 L10,12 C10,7 16,6 26,6 C34,6 38,10 39,16 L42,18 L42,21 L8,21 Z" fill="#15803D"/><rect x="27" y="10" width="9" height="6" rx="1.5" fill="#FDE047"/><circle cx="13" cy="22" r="3.8" fill="#1E1B2E"/><circle cx="37" cy="22" r="3.8" fill="#1E1B2E"/></svg></div>
+              <div><div class="route-title"><span class="dot-p"></span>Savar<span class="r-line"></span><span class="dot-d"></span>Mirpur</div><div class="meta-row"><span>2 seats</span><span class="timer-pill" data-sec="420" data-total="1800">7m left</span></div></div>
+            </div>
+            <div class="card-right"><span class="fare">৳160</span><span class="pill pill-accepted">ACCEPTED</span><button class="btn btn-rose" onclick="toast('Cancelled · 2 seats restored')">Cancel</button></div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ═══ 4. HOST: NESTED EXPANDABLE REQUEST SUB-TILES ═══ -->
+    <div id="screen-host" class="screen">
+      <aside class="sidebar">
+        <div>
+          <div class="hero-brand"><div class="hero-logo" style="width:32px;height:32px;font-size:13px;">RC</div><h1 style="font-size:17px;">RideCircle</h1></div>
+          <div class="user-pill" onclick="showScreen('profile')">
+            <div class="avatar"><svg width="24" height="24" viewBox="0 0 60 60"><circle cx="30" cy="33" r="18" fill="#FEF3C7" stroke="#1E1B2E" stroke-width="2.5"/><path d="M12,31 C12,16 20,10 30,10 C40,10 48,16 48,31 Z" fill="#7C3AED" stroke="#1E1B2E" stroke-width="2.5"/><circle cx="24" cy="35" r="2.3" fill="#1E1B2E"/><circle cx="36" cy="35" r="2.3" fill="#1E1B2E"/><path d="M25,41 Q30,45 35,41" fill="none" stroke="#1E1B2E" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+            <div class="user-meta"><b>Demo Host 1</b><small>HOST · ★ 4.9</small></div>
+          </div>
+          <nav class="nav-list">
+            <div class="nav-item" onclick="showScreen('finder')">Finder</div>
+            <div class="nav-item active" onclick="showScreen('host')">Host <span class="nav-count">1</span></div>
+            <div class="nav-item" onclick="showScreen('profile')">Profile</div>
+          </nav>
+        </div>
+        <button class="btn btn-ghost btn-full" onclick="showScreen('auth')">Logout</button>
+      </aside>
+
+      <main class="main-area">
+        <div class="topbar"><h2>My Rides</h2><button class="btn btn-gold" onclick="openModal(true)">+ Publish Ride</button></div>
+        <div class="split-workspace">
+          <div class="feed-col">
+            <!-- Ride 1 WITH Nested Expandable Request Sub-Tiles -->
+            <div class="ride-group open" id="host-rg-1">
+              <div class="ride-card selected" onclick="toggleSub('host-rg-1')">
+                <div class="card-left">
+                  <div class="vehicle-badge sedan"><svg width="38" height="24" viewBox="0 0 48 28"><path d="M8,16 L13,8 L31,8 L37,16 L43,17 C44,17 45,18 45,20 L45,22 L3,22 L3,18 C3,17 5,16 8,16 Z" fill="#7C3AED"/><path d="M15,10 L29,10 L33,15 L11,15 Z" fill="#EDE9FE"/><circle cx="13" cy="22" r="4" fill="#1E1B2E"/><circle cx="35" cy="22" r="4" fill="#1E1B2E"/></svg></div>
+                  <div>
+                    <div class="route-title"><span class="dot-p"></span>Ashulia<span class="r-line"></span><span class="dot-d"></span>Farmgate</div>
+                    <div class="meta-row"><span class="timer-pill" data-sec="1480">24m left</span><span>3/3 seats</span></div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <span class="fare">৳150</span>
+                  <span class="req-toggle">2 Requests ▾</span>
+                  <button class="btn btn-rose" onclick="event.stopPropagation(); toast('Ride revoked & archived')">Revoke</button>
+                </div>
+              </div>
+
+              <!-- Nested Sub-Tiles -->
+              <div class="sub-drawer">
+                <div class="sub-tile">
+                  <div class="sub-tile-left">
+                    <div class="mini-avatar">DF</div>
+                    <div><div class="sub-title">Demo Finder 1 <span class="rating-tag">★ 4.9</span></div><div class="sub-meta">1 seat · <span class="timer-pill urgent" data-sec="52" style="padding:2px 7px;">52s</span></div></div>
+                  </div>
+                  <div style="display:flex;gap:7px;align-items:center;">
+                    <span class="pill pill-pending">PENDING</span>
+                    <button class="btn btn-emerald" onclick="toast('Accepted 1 seat · 2 left')">Accept</button>
+                    <button class="btn btn-rose" onclick="toast('Rejected')">Reject</button>
+                  </div>
+                </div>
+                <div class="sub-tile">
+                  <div class="sub-tile-left">
+                    <div class="mini-avatar" style="background:#DCFCE7;color:#15803D;">AR</div>
+                    <div><div class="sub-title">Arafat R. <span class="rating-tag">★ 4.8</span></div><div class="sub-meta">1 seat confirmed</div></div>
+                  </div>
+                  <span class="pill pill-accepted">ACCEPTED</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ride 2 (Collapsed) -->
+            <div class="ride-group" id="host-rg-2">
+              <div class="ride-card" onclick="toggleSub('host-rg-2')">
+                <div class="card-left">
+                  <div class="vehicle-badge cng"><svg width="38" height="24" viewBox="0 0 48 28"><path d="M10,20 L10,12 C10,7 16,6 26,6 C34,6 38,10 39,16 L42,18 L42,21 L8,21 Z" fill="#15803D"/><rect x="27" y="10" width="9" height="6" rx="1.5" fill="#FDE047"/><circle cx="13" cy="22" r="3.8" fill="#1E1B2E"/><circle cx="37" cy="22" r="3.8" fill="#1E1B2E"/></svg></div>
+                  <div>
+                    <div class="route-title"><span class="dot-p"></span>Savar<span class="r-line"></span><span class="dot-d"></span>Dhanmondi</div>
+                    <div class="meta-row"><span class="timer-pill" data-sec="240" data-total="1800">4m left</span><span>0/3 seats</span></div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <span class="fare">৳120</span>
+                  <span class="req-toggle" style="background:var(--emerald-bg);color:var(--emerald);border-color:transparent;">1 Passenger ▾</span>
+                  <span class="pill pill-full">FULL</span>
+                </div>
+              </div>
+              <div class="sub-drawer">
+                <div class="sub-tile">
+                  <div class="sub-tile-left"><div class="mini-avatar">DF</div><div><div class="sub-title">Demo Finder 2 <span class="rating-tag">★ 4.7</span></div><div class="sub-meta">3 seats confirmed</div></div></div>
+                  <span class="pill pill-accepted">ACCEPTED</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-panel">
+            <div class="map-header"><h3 style="font-size:14px;">Active Route</h3><span class="live-badge"><i class="live-dot"></i> LIVE</span></div>
+            <div class="map-canvas">
+              <svg viewBox="0 0 340 280">
+                <path d="M55,65 Q175,90 230,175" fill="none" stroke="#7C3AED" stroke-width="3.5" stroke-linecap="round"/>
+                <circle r="5.5" fill="#E5A93B" stroke="#fff" stroke-width="2"><animateMotion dur="2.8s" repeatCount="indefinite" path="M55,65 Q175,90 230,175" /></circle>
+                <circle cx="55" cy="65" r="5" fill="#7C3AED"/><text x="38" y="53" class="map-label">Ashulia</text>
+                <circle cx="230" cy="175" r="5" fill="#E5A93B"/><text x="208" y="193" class="map-label">Farmgate</text>
+              </svg>
+            </div>
+            <div class="map-footer"><div><b>Ashulia → Farmgate</b><br><small>Sedan · 2 Requests</small></div><span class="pill pill-available">On Track</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ═══ 5. PROFILE & RATINGS ═══ -->
+    <div id="screen-profile" class="screen">
+      <aside class="sidebar">
+        <div>
+          <div class="hero-brand"><div class="hero-logo" style="width:32px;height:32px;font-size:13px;">RC</div><h1 style="font-size:17px;">RideCircle</h1></div>
+          <div class="user-pill">
+            <div class="avatar"><svg width="24" height="24" viewBox="0 0 60 60"><circle cx="30" cy="33" r="18" fill="#FEF3C7" stroke="#1E1B2E" stroke-width="2.5"/><path d="M12,31 C12,16 20,10 30,10 C40,10 48,16 48,31 Z" fill="#E5A93B" stroke="#1E1B2E" stroke-width="2.5"/><circle cx="24" cy="35" r="2.3" fill="#1E1B2E"/><circle cx="36" cy="35" r="2.3" fill="#1E1B2E"/><path d="M25,41 Q30,45 35,41" fill="none" stroke="#1E1B2E" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+            <div class="user-meta"><b>Demo Finder 1</b><small>FINDER · ★ 4.9</small></div>
+          </div>
+          <nav class="nav-list">
+            <div class="nav-item" onclick="showScreen('finder')">Finder</div>
+            <div class="nav-item" onclick="showScreen('host')">Host</div>
+            <div class="nav-item active" onclick="showScreen('profile')">Profile</div>
+          </nav>
+        </div>
+        <button class="btn btn-ghost btn-full" onclick="showScreen('auth')">Logout</button>
+      </aside>
+
+      <main class="main-area">
+        <div class="topbar"><h2>Profile & Ratings</h2><span class="pill pill-available">Verified Student</span></div>
+        <div class="single-workspace">
+          <div class="profile-grid">
+            <div class="glass-card profile-hero-card">
+              <div class="avatar" style="width:74px;height:74px;border-radius:20px;">
+                <svg width="50" height="50" viewBox="0 0 60 60"><circle cx="30" cy="33" r="18" fill="#FEF3C7" stroke="#1E1B2E" stroke-width="2.5"/><path d="M12,31 C12,16 20,10 30,10 C40,10 48,16 48,31 Z" fill="#E5A93B" stroke="#1E1B2E" stroke-width="2.5"/><circle cx="24" cy="35" r="2.3" fill="#1E1B2E"/><circle cx="36" cy="35" r="2.3" fill="#1E1B2E"/><path d="M25,41 Q30,45 35,41" fill="none" stroke="#1E1B2E" stroke-width="2.2" stroke-linecap="round"/></svg>
+              </div>
+              <div>
+                <h3 style="font-size:19px;">Demo Finder 1</h3>
+                <div class="meta-row" style="justify-content:center;margin-top:4px;"><span>ID: 20255103164</span><span>·</span><span>finder1@demo.bd</span></div>
+              </div>
+              <div class="stats-row">
+                <div class="stat-box"><div class="stat-val" style="color:var(--amber);">★ 4.9</div><div class="stat-lbl">Rating</div></div>
+                <div class="stat-box"><div class="stat-val">14</div><div class="stat-lbl">Rides</div></div>
+                <div class="stat-box"><div class="stat-val" style="color:var(--emerald);">100%</div><div class="stat-lbl">On-Time</div></div>
+              </div>
+            </div>
+
+            <div class="glass-card" style="padding:22px;">
+              <h3 style="font-size:15px;margin-bottom:14px;">Rating Breakdown</h3>
+              <div class="bar-row"><span>5 ★</span><div class="bar-track"><div class="bar-fill" style="width:86%;"></div></div><span>12</span></div>
+              <div class="bar-row"><span>4 ★</span><div class="bar-track"><div class="bar-fill" style="width:14%;"></div></div><span>2</span></div>
+              <div class="bar-row"><span>3 ★</span><div class="bar-track"><div class="bar-fill" style="width:0%;"></div></div><span>0</span></div>
+            </div>
+          </div>
+
+          <h3 style="font-size:15px;margin-top:4px;">Ride History & Archive</h3>
+          <div class="ride-card">
+            <div class="card-left">
+              <div class="vehicle-badge rick"><svg width="38" height="24" viewBox="0 0 48 28"><path d="M10,16 L10,7 C16,5 22,7 24,14 L24,19 L10,19 Z" fill="#E11D48"/><path d="M24,18 L34,12 L38,20" fill="none" stroke="#1E1B2E" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="21" r="4.5" fill="none" stroke="#1E1B2E" stroke-width="2.2"/><circle cx="38" cy="21" r="4.5" fill="none" stroke="#1E1B2E" stroke-width="2.2"/></svg></div>
+              <div><div class="route-title"><span class="dot-p"></span>Dhanmondi<span class="r-line"></span><span class="dot-d"></span>Farmgate</div><div class="meta-row"><span>Nadia K. · Nov 24, 2026 · 04:15 PM</span></div></div>
+            </div>
+            <div class="card-right"><span class="fare">৳45</span><span class="pill pill-completed">COMPLETED</span><button class="btn btn-gold" onclick="openRateModal(true)">★ Rate Ride</button></div>
+          </div>
+          <div class="ride-card" style="opacity:0.78;">
+            <div class="card-left">
+              <div class="vehicle-badge bike"><svg width="36" height="24" viewBox="0 0 48 28"><circle cx="12" cy="20" r="5" fill="none" stroke="#1E1B2E" stroke-width="2.5"/><circle cx="36" cy="20" r="5" fill="none" stroke="#1E1B2E" stroke-width="2.5"/><path d="M12,20 L21,11 L30,11 L36,20 M21,11 L18,7" fill="none" stroke="#D97706" stroke-width="2.8" stroke-linecap="round"/></svg></div>
+              <div><div class="route-title"><span class="dot-p"></span>Mirpur<span class="r-line"></span><span class="dot-d"></span>Uttara</div><div class="meta-row"><span>Demo Host 2 · Nov 21, 2026 · 10:30 AM</span></div></div>
+            </div>
+            <div class="card-right"><span class="fare">৳100</span><span class="pill pill-full">EXPIRED</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ═══ PUBLISH MODAL (5 VEHICLES) ═══ -->
+    <div id="ride-modal" class="modal-backdrop">
+      <div class="modal">
+        <div class="modal-head"><h3>Publish Ride</h3><button class="btn btn-ghost" style="padding:5px 10px;" onclick="openModal(false)">✕</button></div>
+        <div class="vehicle-pick">
+          <div class="v-opt active" onclick="pickVehicle(this)">Sedan</div>
+          <div class="v-opt" onclick="pickVehicle(this)">Scooter</div>
+          <div class="v-opt" onclick="pickVehicle(this)">Microbus</div>
+          <div class="v-opt" onclick="pickVehicle(this)">CNG</div>
+          <div class="v-opt" onclick="pickVehicle(this)">Rickshaw</div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Pickup</label><select class="input"><option>Ashulia</option><option>Savar</option></select></div>
+          <div class="field"><label>Destination</label><select class="input"><option>Farmgate</option><option>Dhanmondi</option></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Active For (Max 60m)</label>
+            <select class="input">
+              <option>15 min</option>
+              <option selected>20 min</option>
+              <option>30 min</option>
+              <option>45 min</option>
+              <option>60 min (Max)</option>
+            </select>
+          </div>
+          <div class="field"><label>Seats</label><input class="input" type="number" value="3" min="1" max="12" /></div>
+        </div>
+        <div class="field"><label>Fare (৳)</label><input class="input" type="number" value="150" /></div>
+        <button class="btn btn-primary btn-full" onclick="openModal(false); toast('Ride published!')">Publish</button>
+      </div>
+    </div>
+
+    <!-- ═══ RATE RIDE MODAL ═══ -->
+    <div id="rate-modal" class="modal-backdrop">
+      <div class="modal" style="width:380px;text-align:center;">
+        <div class="modal-head"><h3>Rate Ride</h3><button class="btn btn-ghost" style="padding:5px 10px;" onclick="openRateModal(false)">✕</button></div>
+        <div style="font-size:13px;font-weight:700;color:var(--muted);">Dhanmondi → Farmgate · Nadia K.</div>
+        <div class="stars-pick">
+          <button class="star-btn lit" onclick="setStars(1)">★</button>
+          <button class="star-btn lit" onclick="setStars(2)">★</button>
+          <button class="star-btn lit" onclick="setStars(3)">★</button>
+          <button class="star-btn lit" onclick="setStars(4)">★</button>
+          <button class="star-btn lit" onclick="setStars(5)">★</button>
+        </div>
+        <div class="tag-row">
+          <span class="rate-tag active" onclick="this.classList.toggle('active')">Punctual</span>
+          <span class="rate-tag" onclick="this.classList.toggle('active')">Friendly</span>
+          <span class="rate-tag" onclick="this.classList.toggle('active')">Safe</span>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="openRateModal(false); toast('Thanks! Rating submitted ★')">Submit Rating</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"><span class="logo-dot"></span><span id="toast-msg"></span></div>
+  </div>
+
+<script>
+  function showScreen(n){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('screen-'+n).classList.add('active');
+    document.querySelectorAll('.preview-btn').forEach(b=>b.classList.remove('active'));
+    const idx = {auth:0,finder:1,bookings:2,host:3,profile:4}[n];
+    if(idx!==undefined) document.querySelectorAll('.preview-btn')[idx].classList.add('active');
+  }
+  function toggleAuthTab(t){
+    document.getElementById('tab-login').classList.toggle('active',t==='login');
+    document.getElementById('tab-register').classList.toggle('active',t==='register');
+    document.getElementById('register-fields').style.display=t==='register'?'block':'none';
+    document.getElementById('buddy-speech').textContent=t==='register'?'Join the circle!':'Ready to ride?';
+  }
+  function selectRole(el){document.querySelectorAll('.role-card').forEach(c=>c.classList.remove('active'));el.classList.add('active');}
+  function pickVehicle(el){document.querySelectorAll('.v-opt').forEach(v=>v.classList.remove('active'));el.classList.add('active');}
+  function filterVehicle(type, btn){
+    document.querySelectorAll('.vf-chip').forEach(c=>c.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('#screen-finder .ride-card[data-vehicle]').forEach(card=>{
+      card.style.display = (type==='all'||card.dataset.vehicle===type)?'flex':'none';
+    });
+  }
+  function toggleSub(id){ document.getElementById(id).classList.toggle('open'); }
+  function selectRide(card,from,to,sub,pathD){
+    document.querySelectorAll('#screen-finder .ride-card').forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+    document.getElementById('map-route-title').textContent=from+' → '+to;
+    document.getElementById('map-route-sub').textContent=sub;
+    document.getElementById('live-route-path').setAttribute('d',pathD);
+    document.getElementById('live-motion').setAttribute('path',pathD);
+  }
+  function openModal(o){document.getElementById('ride-modal').classList.toggle('open',o);}
+  function openRateModal(o){document.getElementById('rate-modal').classList.toggle('open',o);}
+  function setStars(n){document.querySelectorAll('.star-btn').forEach((b,i)=>b.classList.toggle('lit',i<n));}
+  let tt;function toast(m){const e=document.getElementById('toast');document.getElementById('toast-msg').textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2400);}
+
+  // Live 1-second ticker with progressive reddish urgency as time runs out
+  function styleTimer(el, s) {
+    if (s <= 0) {
+      el.textContent = 'Expired';
+      el.style.background = '#FFE4E6'; el.style.color = '#9F1239';
+      return;
+    }
+    if (s < 60) {
+      el.classList.add('urgent');
+      el.textContent = s + 's';
+      const intensity = 1 - (s / 60); // 0 -> 1 as it nears 0s
+      const bgAlpha = (0.14 + intensity * 0.22).toFixed(2);
+      el.style.background = `rgba(225, 29, 72, ${bgAlpha})`;
+      el.style.color = intensity > 0.5 ? '#9F1239' : '#BE123C';
+    } else {
+      el.classList.remove('urgent');
+      const mins = Math.ceil(s / 60);
+      el.textContent = mins + 'm left';
+      if (mins <= 4) {
+        el.style.background = '#FFEDD5'; el.style.color = '#C2410C';
+      } else if (mins <= 12) {
+        el.style.background = '#FEF3C7'; el.style.color = '#B45309';
+      } else {
+        el.style.background = '#EDE9FE'; el.style.color = '#6D28D9';
+      }
+    }
+  }
+  document.querySelectorAll('.timer-pill[data-sec]').forEach(el => styleTimer(el, parseInt(el.dataset.sec, 10)));
+  setInterval(() => {
+    document.querySelectorAll('.timer-pill[data-sec]').forEach(el => {
+      let s = Math.max(0, parseInt(el.dataset.sec, 10) - 1);
+      el.dataset.sec = s;
+      if (s === 0) {
+        const item = el.closest('.sub-tile, .ride-group, .ride-card');
+        if (item) { item.style.display = 'none'; toast('Expired item moved to Profile History'); }
+        return;
+      }
+      styleTimer(el, s);
+    });
+  }, 1000);
+</script>
+</body>
+</html>
