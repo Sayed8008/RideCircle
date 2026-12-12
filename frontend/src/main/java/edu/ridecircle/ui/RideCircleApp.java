@@ -64,9 +64,16 @@ public final class RideCircleApp extends Application {
     @Override public void stop() { if(poll!=null) poll.stop(); work.shutdownNow(); }
 
     private <T> void load(Supplier<T> job, Consumer<T> done) {
-        work.submit(() -> { try { T result=job.get(); Platform.runLater(() -> {done.accept(result);if(content!=null && shell!=null && stage.getScene()!=null && stage.getScene().getRoot()==shell && !"1".equals(System.getenv("RIDECIRCLE_REDUCED_MOTION"))) {FadeTransition fade=new FadeTransition(Duration.millis(240),content);fade.setFromValue(.7);fade.setToValue(1);fade.play();}}); }
-            catch (Exception e) { Platform.runLater(() -> error(e)); } });
+        work.submit(() -> {
+            try {
+                T result=job.get();
+                Platform.runLater(() -> done.accept(result));
+            } catch (Exception e) {
+                Platform.runLater(() -> error(e));
+            }
+        });
     }
+
     private void act(Runnable job) { load(() -> { job.run(); return true; }, ignored -> show(page)); }
     private void style(Dialog<?> dialog) { dialog.getDialogPane().getStylesheets().add(Objects.requireNonNull(getClass().getResource("/ui/ridecircle.css")).toExternalForm()); }
     private String errorMessage(Throwable error) {
@@ -79,9 +86,10 @@ public final class RideCircleApp extends Application {
         if (error instanceof NumberFormatException || error instanceof ArithmeticException) {
             return "Check the fare and duration. Use a positive amount with no more than two decimal places.";
         }
-        return error.getMessage() == null ? "Could not complete this action. Please try again." : error.getMessage();
+        return error instanceof IllegalArgumentException && error.getMessage()!=null ? error.getMessage() : "Could not complete this action. Please try again.";
     }
     private void error(Throwable error) {
+        error.printStackTrace(System.err);
         messageDialog("Couldn't complete this action", errorMessage(error), true);
     }
     private void messageDialog(String title, String message, boolean failed) {
@@ -108,11 +116,11 @@ public final class RideCircleApp extends Application {
         return image;
     }
     private void toast(String message) {
-        Popup popup=new Popup();Label note=label(message);note.setStyle("-fx-background-color:#164d49;-fx-text-fill:white;-fx-background-radius:10;-fx-padding:14 18;");popup.getContent().add(note);popup.show(stage,stage.getX()+stage.getWidth()-370,stage.getY()+stage.getHeight()-75);PauseTransition wait=new PauseTransition(Duration.seconds(3));wait.setOnFinished(e->popup.hide());wait.play();
+        Popup popup=new Popup();Label note=label(message);note.setStyle("-fx-background-color:#202139;-fx-text-fill:white;-fx-background-radius:10;-fx-padding:14 18;");popup.getContent().add(note);popup.show(stage,stage.getX()+stage.getWidth()-370,stage.getY()+stage.getHeight()-75);PauseTransition wait=new PauseTransition(Duration.seconds(3));wait.setOnFinished(e->popup.hide());wait.play();
     }
-    private void info(String message) { messageDialog("All set", message, false); }
+    private void info(String message) { toast(message); }
     private static Label label(String text, String... styles) { Label l=new Label(text); l.getStyleClass().addAll(styles); return l; }
-    private static Button buttonWithIcon(String icon,String text,String style,Runnable action) {Button button=button(text,style,action);button.setGraphic(Art.icon(icon,16,style!=null&&style.equals("primary")?"#ffffff":"#14665f"));return button;}
+    private static Button buttonWithIcon(String icon,String text,String style,Runnable action) {Button button=button(text,style,action);button.setGraphic(Art.icon(icon,16,style!=null&&style.equals("primary")?"#ffffff":"-rc-primary"));return button;}
     private static Button button(String text, String style, Runnable action) { Button b=new Button(text); if(style!=null) b.getStyleClass().add(style); b.setOnAction(e->action.run()); return b; }
     private static Region space() { Region r=new Region(); HBox.setHgrow(r,Priority.ALWAYS); return r; }
     private static HBox row(Node... nodes) { HBox box=new HBox(10,nodes); box.setAlignment(Pos.CENTER_LEFT); return box; }
@@ -128,8 +136,8 @@ public final class RideCircleApp extends Application {
     private static String dateTime(Instant i) { return DateTimeFormatter.ofPattern("d MMM · h:mm a").withZone(DHAKA).format(i); }
     private static String dayTime(Instant i) { return (i.atZone(DHAKA).toLocalDate().equals(LocalDate.now(DHAKA))?"Today · ":"")+DateTimeFormatter.ofPattern("h:mm a").withZone(DHAKA).format(i); }
     private static LocalDate today() { return LocalDate.now(DHAKA); }
-    private static Node icon(String name,double size) { return Art.icon(name,size,"#14665f"); }
-    private static StackPane coinTile() {StackPane tile=new StackPane(icon("coins",23));tile.setMinSize(34,34);tile.setMaxSize(34,34);tile.getStyleClass().add("coin-tile");return tile;}
+    private static Node icon(String name,double size) { return Art.icon(name,size,"-rc-primary"); }
+    private static StackPane coinTile() {StackPane tile=new StackPane(Art.icon("coins",23,"-rc-success"));tile.setMinSize(34,34);tile.setMaxSize(34,34);tile.getStyleClass().add("coin-tile");return tile;}
     private static HBox titledIcon(String name,String title) { HBox h=row(icon(name,18),label(title)); return h; }
     private void setScene(Parent root) {
         Scene scene=new Scene(root,1440,1000);
@@ -235,8 +243,12 @@ public final class RideCircleApp extends Application {
     }
     private void show(String target) {
         if(user==null) return;
-        if(!target.equals(page) && (target.equals("Instant") || target.equals("Trips"))) {afterTime=null;searchDate=null;}
-        page=target;if(workspaceScroll!=null)workspaceScroll.setVvalue(0);content.setPadding(new Insets(30,32,48,32)); pageToken++; int token=pageToken;
+        if(!target.equals(page) && (target.equals("Instant") || target.equals("Trips"))) {afterTime=null;searchDate=null;fromId=toId=tagId=null;transport=null;circleOnly=false;availableOnly=false;}
+        countdowns.clear();page=target;if(workspaceScroll!=null)workspaceScroll.setVvalue(0);content.setPadding(new Insets(30,32,48,32)); pageToken++; int token=pageToken;
+        long noticeUser=user.id();
+        load(()->notices.unreadCount(noticeUser),count->{
+            if(user!=null && user.id()==noticeUser){unread.setText(String.valueOf(count));unread.setVisible(count>0);}
+        });
         crumb.setText(target);
         userName.setText(user.name());
         if(shell.getLeft() instanceof VBox side) for(Node n:side.getChildren()) if(n instanceof Button b) { b.getStyleClass().remove("nav-active"); if(target.equals(b.getUserData())) b.getStyleClass().add("nav-active"); }
@@ -260,15 +272,16 @@ public final class RideCircleApp extends Application {
     private record TagData(List<CircleService.Tag> tags,Set<Long> current) {}
     private void startPolling() {
         if(poll!=null) poll.stop();
-        final int[] seconds={0};
         poll=new Timeline(new KeyFrame(Duration.seconds(1),e->{
-            countdowns.forEach((label,expiry)->{long remaining=Math.max(0,java.time.Duration.between(Instant.now(),expiry).toSeconds());label.setText(String.format("%02d:%02d",remaining/60,remaining%60));if(remaining==0 && label.getUserData() instanceof Button action)action.setDisable(true);});
-            if(user!=null && ++seconds[0]%3==0 && polling.compareAndSet(false,true)) {
-                long uid=user.id(); long after=lastNoticeId;
-                work.submit(()->{try {int count=notices.unreadCount(uid);List<NotificationService.Notice> fresh=notices.inbox(uid,after);
-                    Platform.runLater(()->{if(user!=null && user.id()==uid){unread.setText(String.valueOf(count));unread.setVisible(count>0);if(!fresh.isEmpty()){lastNoticeId=Math.max(lastNoticeId,fresh.get(0).id());toast(fresh.get(0).message());}}});
-                }catch(Exception ignored){}finally{polling.set(false);}});
-            }
+            countdowns.forEach((label,expiry)->{
+                long remaining=Math.max(0,(java.time.Duration.between(Instant.now(),expiry).toMillis()+999)/1000);
+                boolean warning=remaining<=600;
+                label.setVisible(warning); label.setManaged(label.getStyleClass().contains("instant-countdown") || warning);
+                label.setText(remaining==0?"00:00 — Departure time reached":String.format("%02d:%02d left",remaining/60,remaining%60));
+                label.getStyleClass().removeAll("countdown-warning","countdown-urgent");
+                label.getStyleClass().add(remaining<=60?"countdown-urgent":"countdown-warning");
+                if(remaining==0 && label.getUserData() instanceof Button action)action.setDisable(true);
+            });
         }));poll.setCycleCount(Animation.INDEFINITE);poll.play();
     }
     private VBox heading(String title,String subtitle,Node action) {
@@ -287,30 +300,134 @@ public final class RideCircleApp extends Application {
     }
     private record SearchData(List<Ride> rides,List<CircleService.Tag> tags,List<CircleService.Student> friends,Map<Long,RideDisplayService.Display> displays) {}
     private SearchData searchData(RideService.SearchFilter filter) { List<Ride> found=rides.search(user.id(),filter); return new SearchData(found,circle.tags(user.id()),circle.connections(user.id(),null),displayService.forRides(found,user.id())); }
+    private void instantPage(SearchData initial) {
+        VBox root=stack(14), results=stack(12);
+        root.getStyleClass().add("instant-page");
+        content.getChildren().setAll(root);
+        root.getChildren().add(row(label("Instant","heading"),label("Today · "+today().format(DateTimeFormatter.ofPattern("d MMM")),"meta"),space(),buttonWithIcon("plus","Host ride","primary",()->publishDialog(false))));
+        ComboBox<Places.Place> from=placeChoice("Any origin",fromId),to=placeChoice("Any destination",toId);
+        ComboBox<String> vehicle=new ComboBox<>();
+        vehicle.getItems().addAll("Any transport","CNG","CAR","MICROBUS");
+        vehicle.setValue(transport==null?"Any transport":transport);
+        ComboBox<CircleService.Tag> tags=new ComboBox<>();
+        tags.getItems().add(new CircleService.Tag(0,"All tags"));tags.getItems().addAll(initial.tags());
+        tags.setValue(tags.getItems().stream().filter(t->Objects.equals(t.id(),tagId)).findFirst().orElse(tags.getItems().get(0)));
+        ToggleButton circleToggle=new ToggleButton("My Circle");circleToggle.setSelected(circleOnly);
+        TextField after=text("HH:mm");after.setPrefColumnCount(5);after.setText(afterTime==null?"":afterTime.toString());
+        CheckBox available=new CheckBox("Open places only");available.setSelected(availableOnly);
+        Label count=label("","section-title"),message=label("","instant-error");
+        message.setWrapText(true);
+        final int[] revision={0};final boolean[] resetting={false};
+        Runnable refresh=()->{
+            if(resetting[0])return;
+            try { afterTime=after.getText().isBlank()?null:LocalTime.parse(after.getText().trim()); }
+            catch(java.time.format.DateTimeParseException ex){message.setText("Use HH:mm, for example 16:30.");return;}
+            message.setText("");
+            fromId=from.getValue()==null?null:from.getValue().id();toId=to.getValue()==null?null:to.getValue().id();
+            transport="Any transport".equals(vehicle.getValue())?null:vehicle.getValue();
+            circleOnly=circleToggle.isSelected();tagId=circleOnly && tags.getValue().id()!=0?tags.getValue().id():null;
+            tags.setDisable(!circleOnly);availableOnly=available.isSelected();
+            int request=++revision[0], token=pageToken;long viewer=user.id();
+            RideService.SearchFilter filter=new RideService.SearchFilter(true,null,afterTime,fromId,toId,transport,availableOnly,circleOnly,tagId);
+            count.setText("Updating rides…");
+            work.submit(()->{
+                try {
+                    List<Ride> found=rides.search(viewer,filter);
+                    SearchData data=new SearchData(found,initial.tags(),initial.friends(),displayService.forRides(found,viewer));
+                    Platform.runLater(()->{if(token==pageToken && request==revision[0])renderDiscoveryResults(results,count,data);});
+                } catch(Exception ex) {
+                    ex.printStackTrace(System.err);
+                    Platform.runLater(()->{if(token==pageToken && request==revision[0]){count.setText("Could not update rides");message.setText(errorMessage(ex));}});
+                }
+            });
+        };
+        from.setOnAction(e->refresh.run());to.setOnAction(e->refresh.run());vehicle.setOnAction(e->refresh.run());
+        circleToggle.setOnAction(e->refresh.run());tags.setOnAction(e->refresh.run());available.setOnAction(e->refresh.run());
+        after.setOnAction(e->refresh.run());
+        after.focusedProperty().addListener((o,old,focused)->{if(!focused)refresh.run();});
+        tags.setDisable(!circleOnly);
+        Button reset=button("Reset filters","text-action",()->{
+            resetting[0]=true;
+            from.setValue(null);to.setValue(null);vehicle.setValue("Any transport");tags.setValue(tags.getItems().get(0));
+            circleToggle.setSelected(false);available.setSelected(false);after.clear();
+            resetting[0]=false;refresh.run();
+        });
+        HBox routeFilters=row(field("From",from),field("To",to),field("Vehicle",vehicle));
+        for(Node n:routeFilters.getChildren()){HBox.setHgrow(n,Priority.ALWAYS);((Region)n).setMaxWidth(Double.MAX_VALUE);}
+        FlowPane options=new FlowPane(10,8,circleToggle,tags,field("Depart after",after),available,reset);
+        options.setAlignment(Pos.CENTER_LEFT);
+        VBox filters=card(routeFilters,options);filters.getStyleClass().add("instant-filters");
+        root.getChildren().addAll(filters,row(count,space()),message,results);
+        message.managedProperty().bind(message.textProperty().isNotEmpty());
+        renderDiscoveryResults(results,count,initial);
+    }
+
+    private void requestInstant(Ride ride,Button join,Label message) {
+        if(join.isDisable())return;
+        if(!ride.departure().isAfter(Instant.now())){join.setDisable(true);message.setText("Departure time reached.");return;}
+        join.setDisable(true);join.setText("Sending…");message.setText("");
+        long viewer=user.id();int token=pageToken;
+        work.submit(()->{
+            try {
+                rides.request(ride.id(),viewer);
+                Platform.runLater(()->{
+                    join.setText("Requested");
+                    message.setText("Waiting for host approval.");
+                    if(token==pageToken)toast("Request sent");
+                });
+            } catch(Exception ex) {
+                ex.printStackTrace(System.err);
+                Platform.runLater(()->{
+                    join.setText("Join");join.setDisable(!ride.departure().isAfter(Instant.now()));
+                    message.setText(errorMessage(ex));
+                });
+            }
+        });
+    }
+
     private void discoveryPage(boolean instant,SearchData data) {
+        if(instant){instantPage(data);return;}
         content.getChildren().clear();
         displays=data.displays();
         content.getChildren().add(heading(instant?"Instant":"Trips",instant?"Find people going your way today.":"Plan shared journeys from tomorrow through the next 30 days.",buttonWithIcon("plus",instant?"Host ride":"Host trip","primary",()->publishDialog(!instant))));
-        VBox filters=card(); filters.setPadding(new Insets(20));
+        VBox results=stack(12);
+        Label resultCount=label("", "section-title");
+        final int[] revision={0};
+        Runnable refresh=()->{
+            int request=++revision[0], token=pageToken;
+            RideService.SearchFilter filter=new RideService.SearchFilter(instant,instant?null:searchDate,afterTime,fromId,toId,transport,availableOnly,circleOnly,tagId);
+            load(()->searchData(filter), fresh->{
+                if(token!=pageToken || request!=revision[0])return;
+                renderDiscoveryResults(results,resultCount,fresh);
+            });
+        };
+        VBox filters=card(); filters.setPadding(new Insets(14));
         ComboBox<Places.Place> from=placeChoice("Any origin",fromId),to=placeChoice("Any destination",toId);
         ComboBox<String> vehicle=new ComboBox<>(); vehicle.getItems().addAll("Any transport","CNG","Car","Microbus"); vehicle.setValue(transport==null?"Any transport":transport); vehicle.setMaxWidth(Double.MAX_VALUE);
         DatePicker date=new DatePicker(searchDate);date.setPromptText("Any date");
         TextField todayField=text("");todayField.setText("Today · "+today().format(DateTimeFormatter.ofPattern("d MMM")));todayField.setEditable(false);
         HBox fields=row(field("From",from),field("To",to),field("Departure",instant?todayField:date),field("Transport",vehicle));
         for(Node n:fields.getChildren()) HBox.setHgrow(n,Priority.ALWAYS);
-        Runnable change=()->{fromId=from.getValue()==null?null:from.getValue().id();toId=to.getValue()==null?null:to.getValue().id();transport="Any transport".equals(vehicle.getValue())?null:vehicle.getValue().toUpperCase();searchDate=instant?null:date.getValue();show(page);};
+        Runnable change=()->{fromId=from.getValue()==null?null:from.getValue().id();toId=to.getValue()==null?null:to.getValue().id();transport="Any transport".equals(vehicle.getValue())?null:vehicle.getValue().toUpperCase();searchDate=instant?null:date.getValue();refresh.run();};
         from.setOnAction(e->change.run()); to.setOnAction(e->change.run()); vehicle.setOnAction(e->change.run()); if(!instant)date.setOnAction(e->change.run());
         StackPane circleIcon=new StackPane(icon("users",23));circleIcon.getStyleClass().add("circle-icon");circleIcon.setMinSize(41,41);circleIcon.setMaxSize(41,41);HBox circleLine=row(circleIcon,stack(1,label("My Circle","circle-title"),label("Only show journeys hosted by your connections.","meta")),space()); circleLine.getStyleClass().add("circle-filter");
         ComboBox<CircleService.Tag> tags=new ComboBox<>(); tags.getItems().add(new CircleService.Tag(0,"All tags")); tags.getItems().addAll(data.tags()); tags.setValue(data.tags().stream().filter(t->Objects.equals(t.id(),tagId)).findFirst().orElse(tags.getItems().get(0)));
-        tags.setVisible(circleOnly);tags.setManaged(circleOnly);tags.setOnAction(e->{tagId=tags.getValue().id()==0?null:tags.getValue().id(); circleOnly=tagId!=null || circleOnly; show(page);});
-        ToggleButton toggle=new ToggleButton();toggle.getStyleClass().add("circle-switch");Region knob=new Region();knob.setMinSize(18,18);knob.setMaxSize(18,18);knob.getStyleClass().add("switch-knob");toggle.setGraphic(knob); toggle.setSelected(circleOnly); toggle.setOnAction(e->{circleOnly=toggle.isSelected(); if(!circleOnly) tagId=null;show(page);});
+        tags.setVisible(circleOnly);tags.setManaged(circleOnly);tags.setOnAction(e->{tagId=tags.getValue().id()==0?null:tags.getValue().id(); circleOnly=tagId!=null || circleOnly; refresh.run();});
+        ToggleButton toggle=new ToggleButton();toggle.getStyleClass().add("circle-switch");Region knob=new Region();knob.setMinSize(18,18);knob.setMaxSize(18,18);knob.getStyleClass().add("switch-knob");toggle.setGraphic(knob); toggle.setSelected(circleOnly); toggle.setOnAction(e->{circleOnly=toggle.isSelected(); if(!circleOnly) tagId=null;tags.setVisible(circleOnly);tags.setManaged(circleOnly);refresh.run();});
         circleLine.getChildren().addAll(tags,toggle); filters.getChildren().addAll(fields,circleLine); content.getChildren().add(filters);
-        HBox section=row(label(data.rides().size()+" available rides","section-title"),space(),button("More filters","text-action",this::extraFilters),button("Clear filters","text-action",()->{fromId=toId=tagId=null;transport=null;searchDate=null;afterTime=null;availableOnly=false;circleOnly=false;show(page);})); content.getChildren().add(section);
-        if(data.rides().isEmpty()) { VBox empty=card(label("No rides match these filters. Try another route or date.","meta"));empty.getStyleClass().add("empty");content.getChildren().add(empty); return; }
+        HBox section=row(resultCount,space(),button("More filters","text-action",this::extraFilters),button("Clear filters","text-action",()->{fromId=toId=tagId=null;transport=null;searchDate=null;afterTime=null;availableOnly=false;circleOnly=false;show(page);})); content.getChildren().add(section);
+        content.getChildren().add(results);
+        renderDiscoveryResults(results,resultCount,data);
+    }
+    private void renderDiscoveryResults(VBox results,Label count,SearchData data) {
+        countdowns.clear();
+        displays=data.displays();
+        count.setText(data.rides().size()+" available rides");
         TilePane grid=rideGrid();
-        Set<Long> connected=new HashSet<>(); for(var friend:data.friends()) connected.add(friend.id());
-        for(Ride ride:data.rides()) grid.getChildren().add(rideCard(ride,connected.contains(ride.hostId())));
-        content.getChildren().add(grid);
+        Set<Long> connected=new HashSet<>();
+        for(var friend:data.friends())connected.add(friend.id());
+        for(Ride ride:data.rides())grid.getChildren().add(rideCard(ride,connected.contains(ride.hostId())));
+        results.getChildren().setAll(data.rides().isEmpty()?card(label("No rides match these filters.","meta")):grid);
     }
     private TilePane rideGrid() {
         TilePane grid = new TilePane();
@@ -345,20 +462,30 @@ public final class RideCircleApp extends Application {
     }
     private VBox rideCard(Ride r,boolean known) { return rideCard(r,known,false); }
     private VBox rideCard(Ride r,boolean known,boolean journey) {
+        boolean instantDiscovery=page.equals("Instant") && !journey;
         boolean trip=r.plannedTrip() && !r.departure().atZone(DHAKA).toLocalDate().equals(today());
         VBox card=card(); card.setFillWidth(true); card.setMinWidth(0); card.setMaxWidth(Double.MAX_VALUE); GridPane.setHgrow(card,Priority.ALWAYS);
+        if(instantDiscovery){card.getStyleClass().add("instant-card");card.setSpacing(8);card.setMaxHeight(Region.USE_PREF_SIZE);}
         if(trip) {
             byte[] cover=displays.containsKey(r.id())?displays.get(r.id()).cover():null;
-            if(cover!=null) { StackPane imageBox=new StackPane();imageBox.setMinWidth(0);imageBox.prefHeightProperty().bind(card.widthProperty().subtract(30).divide(3.5));ImageView img=new ImageView(new Image(new java.io.ByteArrayInputStream(cover)));img.setPreserveRatio(false);cropCover(img,3.5);img.fitWidthProperty().bind(imageBox.widthProperty());img.fitHeightProperty().bind(imageBox.heightProperty());imageBox.getChildren().add(img);javafx.scene.shape.Rectangle clip=new javafx.scene.shape.Rectangle();clip.widthProperty().bind(imageBox.widthProperty());clip.heightProperty().bind(imageBox.heightProperty());clip.setArcWidth(24);clip.setArcHeight(24);imageBox.setClip(clip);card.getChildren().add(imageBox); }
-            else { Label coverEyebrow=label("RIDECIRCLE · "+(r.returnDeparture()!=null?"ROUND TRIP":"SHARED JOURNEY"),"meta");coverEyebrow.setStyle("-fx-text-fill:#d3eee6;");Label coverTitle=label(r.title()==null?place(r.originId())+" → "+place(r.destinationId()):r.title(),"heading");coverTitle.setStyle("-fx-text-fill:white;");VBox coverCopy=stack(5,coverEyebrow,coverTitle);coverCopy.setAlignment(Pos.CENTER);coverCopy.setMaxSize(Region.USE_PREF_SIZE,Region.USE_PREF_SIZE);coverTitle.setStyle("-fx-text-fill:white;-fx-font-size:25px;-fx-font-weight:bold;");StackPane coverBox=new StackPane(coverCopy); coverBox.setMinWidth(0); coverBox.prefHeightProperty().bind(card.widthProperty().subtract(30).divide(3.5));coverBox.setStyle("-fx-background-color:linear-gradient(to bottom right,#143d40,#246a66,#5c9890);-fx-background-radius:12;"); decorateCover(coverBox);card.getChildren().add(coverBox); }
+            if(cover!=null) { StackPane imageBox=new StackPane();imageBox.setMinWidth(0);imageBox.prefHeightProperty().bind(card.widthProperty().subtract(30).divide(2.5));ImageView img=new ImageView(new Image(new java.io.ByteArrayInputStream(cover)));img.setPreserveRatio(false);cropCover(img,3.5);img.fitWidthProperty().bind(imageBox.widthProperty());img.fitHeightProperty().bind(imageBox.heightProperty());imageBox.getChildren().add(img);javafx.scene.shape.Rectangle clip=new javafx.scene.shape.Rectangle();clip.widthProperty().bind(imageBox.widthProperty());clip.heightProperty().bind(imageBox.heightProperty());clip.setArcWidth(24);clip.setArcHeight(24);imageBox.setClip(clip);card.getChildren().add(imageBox); }
+            else { Label coverEyebrow=label("RIDECIRCLE · "+(r.returnDeparture()!=null?"ROUND TRIP":"SHARED JOURNEY"),"meta");coverEyebrow.setStyle("-fx-text-fill:#d3eee6;");Label coverTitle=label(r.title()==null?place(r.originId())+" → "+place(r.destinationId()):r.title(),"heading");coverTitle.setStyle("-fx-text-fill:white;");VBox coverCopy=stack(5,coverEyebrow,coverTitle);coverCopy.setAlignment(Pos.CENTER);coverCopy.setMaxSize(Region.USE_PREF_SIZE,Region.USE_PREF_SIZE);coverTitle.setStyle("-fx-text-fill:white;-fx-font-size:25px;-fx-font-weight:bold;");StackPane coverBox=new StackPane(coverCopy); coverBox.setMinWidth(0); coverBox.prefHeightProperty().bind(card.widthProperty().subtract(30).divide(2.5));coverBox.setStyle("-fx-background-color:linear-gradient(to bottom right,#143d40,#246a66,#5c9890);-fx-background-radius:12;"); decorateCover(coverBox);card.getChildren().add(coverBox); }
         }
         Label kindText=label(trip?(r.returnDeparture()==null?"Trip":"Round trip"):"Instant");kindText.setStyle("-fx-text-fill:white;-fx-font-size:11px;-fx-font-weight:bold;");HBox kind=row(Art.icon(trip?"calendar":"zap",13,"#ffffff"),kindText);kind.getStyleClass().addAll("pill","pill-instant");
-        HBox kicker=row(kind,space());
+        Label departureCountdown=label("", "pill");
+        departureCountdown.setVisible(false);departureCountdown.setManaged(false);
+        if(r.status()==RideStatus.OPEN)countdowns.put(departureCountdown,r.departure());
+        if(instantDiscovery){
+            departureCountdown.getStyleClass().add("instant-countdown");
+            departureCountdown.setManaged(true);
+            departureCountdown.setMinHeight(26);departureCountdown.setPrefHeight(26);
+        }
+        HBox kicker=instantDiscovery?row(kind,space()):row(kind,space(),departureCountdown);
         if(known) kicker.getChildren().add(label("♧ In your Circle","pill","pill-green"));
-        else if(r.hostId()==user.id()) kicker.getChildren().add(label("Hosted by you","pill"));
+        else if(!instantDiscovery && r.hostId()==user.id()) kicker.getChildren().add(label("Hosted by you","pill"));
         card.getChildren().add(kicker);
         if(trip && r.title()!=null && !r.title().isBlank()) card.getChildren().add(label(r.title(),"section-title"));
-        HBox vehicleBadge=row(Art.icon("car",15,r.transport().equals("CNG")?"#234f70":"#174f48"),label(transportName(r.transport())));vehicleBadge.getStyleClass().addAll("vehicle",r.transport().equals("CNG")?"vehicle-cng":r.transport().equals("CAR")?"vehicle-car":"vehicle-microbus");
+        HBox vehicleBadge=row(Art.icon("car",15,"-rc-muted"),label(transportName(r.transport())));vehicleBadge.getStyleClass().addAll("vehicle",r.transport().equals("CNG")?"vehicle-cng":r.transport().equals("CAR")?"vehicle-car":"vehicle-microbus");
         HBox route=row(icon("pin",17),label(place(r.originId())+(r.returnDeparture()!=null?"  ⇄  ":"  →  ")+place(r.destinationId()),"route"),space(),vehicleBadge); route.getStyleClass().add("route-strip"); card.getChildren().add(route);
         card.getChildren().add(row(icon("clock",15),label((trip?"Outbound · ":"")+(r.departure().atZone(DHAKA).toLocalDate().equals(today())?dayTime(r.departure()):dateTime(r.departure())),"meta")));
         if(r.returnDeparture()!=null) card.getChildren().add(row(icon("calendar",15),label("Return · "+dateTime(r.returnDeparture()),"meta")));
@@ -369,27 +496,40 @@ public final class RideCircleApp extends Application {
         seats.setPadding(new Insets(9,0,7,0));
         for(int i=0;i<r.capacity();i++) { String type=i==0?"Host":i<r.confirmedCount()?"Joined":"Open"; VBox seat=seat(type); if(seats instanceof HBox) { seat.setMaxWidth(Double.MAX_VALUE);HBox.setHgrow(seat,Priority.ALWAYS); } else seat.setPrefWidth(52); seats.getChildren().add(seat); }
         card.getChildren().add(seats);
-        boolean member=isMember(r); int count=r.confirmedCount()+(member?0:1);
+        if(instantDiscovery)card.getChildren().add(departureCountdown);
+        boolean member=isMember(r); int count=instantDiscovery?Math.min(r.capacity(),r.confirmedCount()+(member?0:1)):r.confirmedCount()+(member?0:1);
         int saved=Fares.savingsPercent(count);
         VBox fare=stack(8); fare.getStyleClass().add("fare");
         HBox fareTop=row(coinTile(),stack(0,label(member?"Your current share":"Your share if accepted","meta"),row(label(share(r.estimatedPaisa(),count),"money"),label("/person","meta"))),space(),label(saved+"% ↓","savings"));
         if(r.hostId()==user.id())fareTop.getChildren().add(button("Manage",null,()->detail(r.id())));
         else {
-            if(r.plannedTrip() || journey) fareTop.getChildren().add(button("Details",null,()->detail(r.id())));
+            if(!instantDiscovery && (r.plannedTrip() || journey)) fareTop.getChildren().add(button("Details",null,()->detail(r.id())));
             if(!journey && r.status()==RideStatus.OPEN) {
                 String status=displays.containsKey(r.id())?displays.get(r.id()).myStatus():null;
                 Button join=button(member?"Joined":"PENDING".equals(status)?"Requested":Set.of("DECLINED","LEFT","REMOVED","CLOSED").contains(String.valueOf(status))?"Closed":"Join","primary",()->act(()->rides.request(r.id(),user.id())));
-                join.setDisable(member || r.confirmedCount()>=r.capacity() || status!=null && !status.equals("WITHDRAWN"));fareTop.getChildren().add(join);
+                if(instantDiscovery){
+                    Label feedback=label("","instant-feedback");feedback.setWrapText(true);
+                    feedback.managedProperty().bind(feedback.textProperty().isNotEmpty());
+                    fare.getChildren().add(feedback);
+                    join.setOnAction(e->requestInstant(r,join,feedback));
+                    if("PENDING".equals(status))feedback.setText("Waiting for host approval.");
+                }
+                departureCountdown.setUserData(join);join.setDisable(!r.departure().isAfter(Instant.now()) || member || r.confirmedCount()>=r.capacity() || status!=null && !status.equals("WITHDRAWN"));fareTop.getChildren().add(join);
             }
         }
         StackPane track=new StackPane(); track.getStyleClass().add("track"); track.setMinHeight(5); track.setMaxHeight(5);
         Region fill=new Region(); fill.getStyleClass().add("track-fill");fill.setMaxWidth(Region.USE_PREF_SIZE); fill.setMaxHeight(5); fill.prefWidthProperty().bind(track.widthProperty().multiply(saved/100.0)); StackPane.setAlignment(fill,Pos.CENTER_LEFT);track.getChildren().add(fill);
-        fare.getChildren().addAll(fareTop,track); card.getChildren().add(fare);
+        fare.getChildren().addAll(0,List.of(fareTop,track)); card.getChildren().add(fare);
+        if(instantDiscovery && !"1".equals(System.getenv("RIDECIRCLE_REDUCED_MOTION"))){
+            fill.setScaleX(0);
+            ScaleTransition reveal=new ScaleTransition(Duration.millis(260),fill);
+            reveal.setToX(1);reveal.play();
+        }
         return card;
     }
     private VBox seat(String type) {
-        Node symbol=Art.icon(type.equals("Open")?"userPlus":"seat-person",23,type.equals("Open")?"#526e6c":"#ffffff");
-        StackPane token=new StackPane(symbol); if(!type.equals("Open")){ StackPane check=new StackPane(Art.icon("seat-check",11,"#155c4a"));check.setStyle("-fx-background-color:white;-fx-background-radius:50%;-fx-border-color:#c6ddd3;-fx-border-radius:50%;");check.setMinSize(15,15);check.setMaxSize(15,15);StackPane.setAlignment(check,Pos.BOTTOM_RIGHT);token.getChildren().add(check); } token.setMinSize(43,43);token.setMaxSize(43,43);token.getStyleClass().add("seat-"+type.toLowerCase());
+        Node symbol=Art.icon(type.equals("Open")?"userPlus":"seat-person",23,type.equals("Host")?"white":type.equals("Joined")?"-rc-primary":"-rc-muted");
+        StackPane token=new StackPane(symbol); if(type.equals("Joined")){ StackPane check=new StackPane(Art.icon("seat-check",11,"-rc-primary"));check.getStyleClass().add("seat-check");check.setMinSize(15,15);check.setMaxSize(15,15);StackPane.setAlignment(check,Pos.BOTTOM_RIGHT);token.getChildren().add(check); } token.setMinSize(43,43);token.setMaxSize(43,43);token.getStyleClass().add("seat-"+type.toLowerCase());
         Label caption=label(type,"meta","seat-label-"+type.toLowerCase());VBox box=stack(4,token,caption);box.setAlignment(Pos.CENTER);return box;
     }
     private String place(long id) { return locations.stream().filter(p->p.id()==id).map(Places.Place::area).findFirst().orElse("Location"); }
@@ -438,6 +578,17 @@ public final class RideCircleApp extends Application {
                 if(from.getValue()==null||to.getValue()==null) throw new IllegalArgumentException("Choose both locations.");
                 Instant departure=date.getValue().atTime(LocalTime.parse(time.getText().trim())).atZone(DHAKA).toInstant();
                 Instant returnDeparture=trip&&round.isSelected()?retDate.getValue().atTime(LocalTime.parse(retTime.getText().trim())).atZone(DHAKA).toInstant():null;
+                if(!departure.isAfter(Instant.now())) {
+                    time.requestFocus();
+                    throw new IllegalArgumentException("Choose a departure time later than now.");
+                }
+                LocalDate departureDay=departure.atZone(DHAKA).toLocalDate();
+                if(trip ? !departureDay.isAfter(today()) || departureDay.isAfter(today().plusDays(30)) : !departureDay.equals(today()))
+                    throw new IllegalArgumentException(trip?"Choose a departure date within the next 30 days.":"Instant rides must depart today.");
+                if(returnDeparture!=null && !returnDeparture.isAfter(departure.plusSeconds(60L*Integer.parseInt(duration.getText().trim())))) {
+                    retTime.requestFocus();
+                    throw new IllegalArgumentException("Return departure must be after outbound arrival.");
+                }
                 RideDraft draft=new RideDraft(UUID.randomUUID().toString(),from.getValue().id(),to.getValue().id(),trip?title.getText().trim():null,departure,Integer.parseInt(duration.getText().trim()),returnDeparture,returnDeparture==null?null:Integer.parseInt(retDuration.getText().trim()),meet.getText().trim(),returnDeparture==null?null:returnMeet.getText().trim(),vehicle.getValue(),capacity.getValue(),new java.math.BigDecimal(cost.getText().trim()).movePointRight(2).longValueExact(),notes.getText().trim(),arranged.isSelected(),trip,coverBytes[0],coverMime[0],inviteBoxes.stream().filter(CheckBox::isSelected).map(c->(Long)c.getUserData()).toList());
                 publish.setDisable(true);
                 publish.setText("Publishing…");
@@ -692,7 +843,7 @@ public final class RideCircleApp extends Application {
             VBox panel=card();panel.setPadding(new Insets(20));HBox invitePill=row(icon("calendar",13),label("Trip invitation"));invitePill.getStyleClass().addAll("pill","pill-green");HBox top=row(invitePill,space(),label("Awaiting response","pill"));panel.getChildren().add(top);
             panel.getChildren().add(label(display.hostName()+" invited you","section-title"));panel.getChildren().add(label((ride.title()==null?place(ride.originId())+" → "+place(ride.destinationId()):ride.title())+" · "+dateTime(ride.departure())+" · "+share(ride.estimatedPaisa(),ride.confirmedCount()+1)+" estimated share","meta"));
             Button accept=button("Accept invitation","primary",()->act(()->rides.respondInvitation(invite.id(),user.id(),true)));
-            if(invite.expires()!=null) {Label countdown=label("", "pill");countdown.setUserData(accept);countdowns.put(countdown,invite.expires());panel.getChildren().add(countdown);}
+            if(invite.expires()!=null) {Label countdown=label("", "pill");countdown.setUserData(accept);countdowns.put(countdown,invite.expires().isBefore(ride.departure())?invite.expires():ride.departure());panel.getChildren().add(countdown);}
             panel.getChildren().add(row(accept,button("Decline",null,()->act(()->rides.respondInvitation(invite.id(),user.id(),false))),button("View ride",null,()->detail(ride.id()))));content.getChildren().add(panel);
         }
         for(var notice:data.notices()) if(!notice.kind().equals("RIDE_INVITE") || data.invitations().stream().noneMatch(i->i.status().equals("PENDING")&&Objects.equals(i.rideId(),notice.rideId()))) {

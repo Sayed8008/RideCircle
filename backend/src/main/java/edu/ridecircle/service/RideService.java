@@ -117,7 +117,7 @@ public final class RideService {
 					&& d.returnDurationMinutes() <= 1440, "Invalid return duration");
 			require(d.returnMeetingPoint() != null && !d.returnMeetingPoint().isBlank()
 					&& d.returnMeetingPoint().length() <= 160, "Return meeting point required");
-			require(!d.returnDeparture().isBefore(d.departure().plusSeconds(d.durationMinutes() * 60L)),
+			require(d.returnDeparture().isAfter(d.departure().plusSeconds(d.durationMinutes() * 60L)),
 					"Return before outbound arrival");
 			require(!d.returnDeparture().atZone(DHAKA).toLocalDate().isAfter(today.plusDays(30)),
 					"Return too far ahead");

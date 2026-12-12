@@ -27,12 +27,12 @@ if [ -n "$(mysql "${mysql_args[@]}" -Nse "SHOW DATABASES LIKE 'ridecircle_fresh%
 fi
 password=$(python3 -c 'import secrets; print(secrets.token_hex(24))')
 mysql "${mysql_args[@]}" <<SQL
-SOURCE src/main/resources/db/create_databases.sql
+SOURCE database/create_databases.sql
 USE ridecircle_fresh;
-SOURCE src/main/resources/db/schema.sql
-SOURCE src/main/resources/db/seed.sql
+SOURCE database/schema.sql
+SOURCE database/seed.sql
 USE ridecircle_fresh_test;
-SOURCE src/main/resources/db/schema.sql
+SOURCE database/schema.sql
 CREATE USER 'ridecircle_fresh'@'localhost' IDENTIFIED BY '$password';
 CREATE USER 'ridecircle_fresh'@'127.0.0.1' IDENTIFIED BY '$password';
 GRANT SELECT, INSERT, UPDATE, DELETE ON ridecircle_fresh.* TO 'ridecircle_fresh'@'localhost';

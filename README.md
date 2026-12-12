@@ -13,15 +13,26 @@ For the approved demo layout, run `./scripts/seed-demo-data.sh` once after regis
 
 The first sign-in uses the registration form: enter a roster ID, matching roster email, its activation code and a password of at least eight characters. The same student ID or email and password then work on the sign-in form. Use separate accounts to demonstrate invitations, Circle requests and host approval.
 
+## Project layout
+
+- `frontend/`: JavaFX screens, visual styles and bundled UI assets.
+- `backend/`: models, services, JDBC access and backend tests.
+- `database/`: database creation, schema and seed SQL.
+- `scripts/`: setup, run, seed and verification commands.
+- `reference/`: approved visual reference and supporting assets.
+- `docs/`: project notes and verification records.
+
+The root `pom.xml` builds both Java source folders as one application. Run all scripts from the project root.
+
 ## Code guide
 
-- `src/main/java/edu/ridecircle/ui/RideCircleApp.java`: native screens, events and background database executor.
-- `src/main/java/edu/ridecircle/ui/Art.java` and `src/main/resources/ui/ridecircle.css`: supplied icon paths and shared visual styles.
-- `src/main/java/edu/ridecircle/model`: records and the ride status enum.
-- `src/main/java/edu/ridecircle/service/RideService.java`: validation, SQL transactions, locking, ride lifecycle, membership and contact privacy.
-- `src/main/java/edu/ridecircle/service/CircleService.java`: mutual connections and private tags.
-- `src/main/java/edu/ridecircle/service/Fares.java`: exact paisa calculations and final split.
-- `src/main/java/edu/ridecircle/dao/Database.java`: JDBC connections, prepared statements, transactions and rollback.
-- `src/main/resources/db`: schema and synthetic seed data.
+- `frontend/src/main/java/edu/ridecircle/ui/RideCircleApp.java`: native screens, events and background database executor.
+- `frontend/src/main/java/edu/ridecircle/ui/Art.java` and `frontend/src/main/resources/ui/ridecircle.css`: supplied icon paths and shared visual styles.
+- `backend/src/main/java/edu/ridecircle/model`: records and the ride status enum.
+- `backend/src/main/java/edu/ridecircle/service/RideService.java`: validation, SQL transactions, locking, ride lifecycle, membership and contact privacy.
+- `backend/src/main/java/edu/ridecircle/service/CircleService.java`: mutual connections and private tags.
+- `backend/src/main/java/edu/ridecircle/service/Fares.java`: exact paisa calculations and final split.
+- `backend/src/main/java/edu/ridecircle/dao/Database.java`: JDBC connections, prepared statements, transactions and rollback.
+- `database`: schema and synthetic seed data.
 
 The application uses the HTML and screenshots only as visual references. It does not embed a browser or store ride data in the UI.

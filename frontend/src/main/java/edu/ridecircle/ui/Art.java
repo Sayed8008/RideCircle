@@ -18,7 +18,7 @@ final class Art {
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
             Element root = factory.newDocumentBuilder().parse(Path.of("reference/assets", name + ".svg").toFile()).getDocumentElement();
             Group group = new Group();
-            add(root, group, Color.web(color));
+            add(root, group, color);
             String view = root.getAttribute("viewBox");
             double width = view.isBlank() ? 24 : Double.parseDouble(view.split("\\s+")[2]);
             group.getTransforms().add(new Scale(size / width, size / width));
@@ -27,7 +27,7 @@ final class Art {
             return new javafx.scene.control.Label("•");
         }
     }
-    private static void add(Element element, Group parent, Color color) {
+    private static void add(Element element, Group parent, String color) {
         String tag = element.getTagName();
         Shape shape = null;
         switch (tag) {
@@ -39,10 +39,12 @@ final class Art {
         if (shape != null) {
             String fill = element.getAttribute("fill");
             if (fill.isBlank()) fill = element.getParentNode() instanceof Element p ? p.getAttribute("fill") : "";
-            shape.setFill(fill.equals("currentColor") ? color : fill.isBlank() || fill.equals("none") ? Color.TRANSPARENT : Color.web(fill));
+            shape.setFill(fill.equals("currentColor") || fill.isBlank() || fill.equals("none") ? Color.TRANSPARENT : Color.web(fill));
             String stroke = element.getAttribute("stroke");
             if (stroke.isBlank()) stroke = element.getParentNode() instanceof Element p ? p.getAttribute("stroke") : "";
-            shape.setStroke(stroke.equals("none") ? Color.TRANSPARENT : stroke.isBlank() || stroke.equals("currentColor") ? color : Color.web(stroke));
+            shape.setStroke(stroke.equals("none") || stroke.isBlank() || stroke.equals("currentColor") ? Color.TRANSPARENT : Color.web(stroke));
+            shape.setStyle((fill.equals("currentColor") ? "-fx-fill:"+color+";" : "")
+                    + (stroke.isBlank() || stroke.equals("currentColor") ? "-fx-stroke:"+color+";" : ""));
             shape.setStrokeWidth(element.hasAttribute("stroke-width") ? number(element,"stroke-width") : element.getParentNode() instanceof Element p && p.hasAttribute("stroke-width") ? number(p,"stroke-width") : 1.7);
             shape.setStrokeLineCap(StrokeLineCap.ROUND);
             shape.setStrokeLineJoin(StrokeLineJoin.ROUND);
