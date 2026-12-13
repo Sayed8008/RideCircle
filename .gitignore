@@ -1,0 +1,31 @@
+target/
+.env
+*.log
+.idea/
+.vscode/
+
+# Local repository metadata and development notes
+/.git-data/
+/START_HERE.md
+/REQUIREMENTS.md
+/UI-status.md
+/docs/verification/
+/docs/RideCircle_Database_Viva_Roles.*
+/scripts/generate-roles-pdf.py
+/scripts/start-demo-db.sh
+
+# Design material. Keep the SVG icons and demo cover used at runtime.
+/reference/*.html
+/reference/screenshots/
+/reference/assets/README.md
+/reference/assets/prototype.css
+/reference/assets/home-hero.*
+/reference/assets/logo-glyph.svg
+/reference/assets/sample-trip-cover.svg
+
+# Local environment and crash artifacts
+.env.*
+!.env.example
+hs_err_pid*
+/core
+/core.*
