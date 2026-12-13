@@ -2,19 +2,31 @@
 
 **Share the ride. Split the fare.** RideCircle is a desktop ride-sharing app for BUBT students. It brings short-notice **Instant** rides and scheduled **Trips** into one JavaFX interface, with a MySQL-backed ride and membership system.
 
-![RideCircle Instant ride discovery](docs/screenshots/instant-rides.png)
+## App walkthrough
 
-## Screenshots
+These screens were captured from the running JavaFX app after loading the synthetic demo data. Instant departure times and future trip dates move with the day you seed the database.
 
-| Planned trips | Student sign-in |
-| --- | --- |
-| ![Trips with route, seats and fare split](docs/screenshots/planned-trips.png) | ![Student sign-in screen](docs/screenshots/sign-in.png) |
+### 1. Discover an Instant ride
 
-| Student registration | Administrator sign-in |
-| --- | --- |
-| ![Student registration form](docs/screenshots/registration.png) | ![Administrator sign-in screen](docs/screenshots/admin-sign-in.png) |
+See routes, departure countdowns, available seats, transport and the current fare split at a glance. Filters narrow the list before a student joins or hosts a ride.
 
-Screenshots use synthetic demo accounts and rides. The ride lists change with the current date and time.
+![Populated Instant ride list with route filters, seats and shared fares](docs/screenshots/instant-rides.png)
+
+### 2. Browse planned Trips
+
+Trips show scheduled departures, cover artwork, host details and open seats. The **Details** view expands the journey schedule and fare breakdown.
+
+![Planned trips with two populated ride cards](docs/screenshots/planned-trips.png)
+
+![Trip details with journey schedule and shared fare](docs/screenshots/trip-details.png)
+
+### 3. Manage connections and journeys
+
+**My Circle** lists connections and private tags. **My Journeys** groups hosted and joined rides, requests and history.
+
+![My Circle with connections and private tag controls](docs/screenshots/circle.png)
+
+![My Journeys with upcoming hosted rides](docs/screenshots/journeys.png)
 
 ## What it does
 
@@ -61,7 +73,7 @@ For a populated workspace, run:
 ./scripts/run-app.sh
 ```
 
-The seed command asks for a password and creates eight synthetic, verified users (`RC-DEMO-01` to `RC-DEMO-08`) with rides, connections, tags, invitations and requests. Sign in with any of those IDs and the password you entered. The command can be rerun without duplicating its named rides. If the app is already open, reload it to see the new data.
+The seed command asks for a password and creates eight synthetic, verified users (`RC-DEMO-01` to `RC-DEMO-08`) with rides, connections, tags, invitations and requests. On a fresh database, sign in with any of those IDs and the password you entered. When reseeding, existing accounts keep their passwords and new accounts use the entered password. The command can be rerun without duplicating its named rides. If the app is already open, reload it to see the new data.
 
 `./scripts/seed-demo-roster.sh` is a smaller alternative that preapproves the eight synthetic roster identities without creating rides or accounts.
 

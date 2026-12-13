@@ -25,7 +25,6 @@ public final class DemoDataSeed {
     }
 
     private void seed() throws Exception {
-        if (userExists("RC-DEMO-01")) auth.login("RC-DEMO-01", password);
         String[] names = {"Student A", "Tanvir Ahmed", "Fahim Hasan", "Nusrat Jahan",
                 "Rakib Islam", "Sadia Rahman", "Abir Hossain", "Shakib Khan"};
         for (int n = 1; n <= 8; n++) users.put(n, account(n, names[n - 1]));
@@ -63,7 +62,7 @@ public final class DemoDataSeed {
         trip("shakib-chattogram",8,"Chattogram",today.plusDays(11),LocalTime.of(8,0),
                 6,600_000,"MICROBUS",null,null,List.of(7,4),null,"");
         if (!participantExists(own,users.get(4))) rides.request(own,users.get(4));
-        System.out.println("Demo data ready. Accounts RC-DEMO-01 through RC-DEMO-08 use the entered password.");
+        System.out.println("Demo data ready. New accounts use the entered password; existing accounts keep their passwords.");
         System.out.println("Reload the app to see rides, connections, requests and notifications.");
     }
 
@@ -75,7 +74,7 @@ public final class DemoDataSeed {
                     id,email,name);
             return null;
         });
-        AuthService.User user = userExists(id) ? auth.login(id,password) : Database.transaction(c -> {
+        AuthService.User user = userExists(id) ? existingAccount(id) : Database.transaction(c -> {
             long uid=Database.insert(c,"INSERT INTO users(student_id,email,full_name,password_hash) VALUES(?,?,?,?)",
                     id,email,name,Passwords.hash(password));
             Database.insert(c,"INSERT INTO connection_tags(owner_id,name) VALUES(?,?)",uid,"Friends");
@@ -84,6 +83,17 @@ public final class DemoDataSeed {
         if (!user.name().equals(name)) auth.updateProfile(user.id(),name,user.contact());
         Database.transaction(c -> {Database.update(c,"UPDATE student_roster SET activated_at=UTC_TIMESTAMP() WHERE student_id=?",id);return null;});
         return user.id();
+    }
+
+    private AuthService.User existingAccount(String id) {
+        try (Connection c=Database.open();
+                PreparedStatement p=Database.prepare(c,
+                        "SELECT id,student_id,email,full_name,contact,profile_photo FROM users WHERE student_id=?",id);
+                ResultSet r=p.executeQuery()) {
+            if (!r.next()) throw new IllegalStateException("Demo account disappeared: " + id);
+            return new AuthService.User(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),
+                    r.getString(5),r.getBytes(6));
+        } catch (SQLException e) { throw new IllegalStateException(e); }
     }
 
     private boolean userExists(String id) {
