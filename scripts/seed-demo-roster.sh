@@ -6,4 +6,4 @@ if command -v mvn >/dev/null 2>&1; then MAVEN_CMD=mvn
 else MAVEN_CMD="$HOME/.m2/wrapper/dists/apache-maven-3.9.9/bin/mvn"; fi
 "$MAVEN_CMD" -q -DskipTests compile
 MYSQL_JAR="$HOME/.m2/repository/com/mysql/mysql-connector-j/9.2.0/mysql-connector-j-9.2.0.jar"
-java -cp "target/classes:$MYSQL_JAR" edu.ridecircle.service.RosterSeed
+java -cp "target/classes:$MYSQL_JAR" backend.RosterSeed

@@ -26,6 +26,13 @@ if [ -n "$(mysql "${mysql_args[@]}" -Nse "SHOW DATABASES LIKE 'ridecircle_fresh%
   exit 2
 fi
 password=$(python3 -c 'import secrets; print(secrets.token_hex(24))')
+admin_hash=$(python3 - <<'PY'
+import base64, hashlib, secrets
+salt = secrets.token_bytes(16)
+print('pbkdf2:210000:' + base64.b64encode(salt).decode() + ':' +
+      base64.b64encode(hashlib.pbkdf2_hmac('sha256', b'admin1234', salt, 210000, 32)).decode())
+PY
+)
 mysql "${mysql_args[@]}" <<SQL
 SOURCE database/create_databases.sql
 USE ridecircle_fresh;
@@ -46,5 +53,7 @@ cat > .env <<ENVFILE
 RIDECIRCLE_DB_URL='jdbc:mysql://127.0.0.1:$db_port/ridecircle_fresh?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true'
 RIDECIRCLE_DB_USER='ridecircle_fresh'
 RIDECIRCLE_DB_PASSWORD='$password'
+RIDECIRCLE_ADMIN_EMAIL='admin'
+RIDECIRCLE_ADMIN_PASSWORD_HASH='$admin_hash'
 ENVFILE
 echo 'Created new demo/test databases and a local app user. Credentials are in .env (not tracked).'

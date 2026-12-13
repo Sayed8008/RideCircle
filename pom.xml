@@ -33,10 +33,10 @@
 
     <build>
         <sourceDirectory>${project.basedir}</sourceDirectory>
-        <testSourceDirectory>backend/src/test/java</testSourceDirectory>
+        <testSourceDirectory>backend/test</testSourceDirectory>
         <resources>
             <resource>
-                <directory>frontend/src/main/resources</directory>
+                <directory>frontend/assets</directory>
             </resource>
         </resources>
         <plugins>
@@ -46,8 +46,8 @@
                 <version>3.13.0</version>
                 <configuration>
                     <includes>
-                        <include>backend/src/main/java/**/*.java</include>
-                        <include>frontend/src/main/java/**/*.java</include>
+                        <include>backend/src/*.java</include>
+                        <include>frontend/src/*.java</include>
                     </includes>
                 </configuration>
             </plugin>
@@ -66,7 +66,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>edu.ridecircle.ui.RideCircleApp</mainClass>
+                    <mainClass>frontend.RideCircleApp</mainClass>
                 </configuration>
             </plugin>
         </plugins>
