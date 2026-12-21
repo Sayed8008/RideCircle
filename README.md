@@ -102,3 +102,11 @@ docs/screenshots/ Screenshots used in this README
 ```
 
 Good starting points are [`RideCircleApp.java`](frontend/src/RideCircleApp.java) for the UI, [`RideService.java`](backend/src/RideService.java) for ride rules and transactions, [`Database.java`](backend/src/Database.java) for JDBC access, [`Fares.java`](backend/src/Fares.java) for exact money calculations, and [`schema.sql`](database/schema.sql) for the relational design. The root [`pom.xml`](pom.xml) builds the frontend and backend together.
+
+## Contributors
+
+| Contributor | Contribution |
+| --- | --- |
+| [Md. Abu Sayed (@Sayed8008)](https://github.com/Sayed8008) | JavaFX frontend, project setup, and documentation |
+| [Abir (@not-klaus)](https://github.com/not-klaus) | Backend services, database access, and JUnit tests |
+| [Himel (@himel-164)](https://github.com/himel-164) | Database setup, schema, and seed data |
