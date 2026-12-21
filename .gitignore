@@ -1,0 +1,36 @@
+target/
+.env
+*.log
+.idea/
+.vscode/
+
+# Local repository metadata and development notes
+/.git-data/
+/START_HERE.md
+/REQUIREMENTS.md
+/UI-status.md
+/docs/verification/
+/docs/RideCircle_Database_Viva_Roles.*
+/docs/report/
+/scripts/generate-roles-pdf.py
+/scripts/start-demo-db.sh
+
+# Local tool state and editor files
+/.agents/
+/.codex/
+/.aws/
+.DS_Store
+*.iml
+*.swp
+*.swo
+*~
+
+# Superseded design reference files
+/reference/
+
+# Local environment and crash artifacts
+.env.*
+!.env.example
+hs_err_pid*
+/core
+/core.*

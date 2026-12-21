@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="209 178 826 810" width="826" height="810" role="img" aria-label="RideCircle app icon">
+<title>RideCircle app icon</title>
+<defs>
+  <linearGradient id="tile" x1="0.14" y1="0" x2="0.76" y2="1" gradientUnits="objectBoundingBox">
+    <stop stop-color="#B13FF5"/><stop offset=".43" stop-color="#7620F5"/><stop offset=".73" stop-color="#5411EE"/><stop offset="1" stop-color="#5108D4"/>
+  </linearGradient>
+  <linearGradient id="road" x1="0.45" y1="0.1" x2="0.45" y2="1">
+    <stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#FDFBFF"/><stop offset="1" stop-color="#AB72F8"/>
+  </linearGradient>
+  <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#9A31FA"/><stop offset="1" stop-color="#4D0BDE"/>
+  </linearGradient>
+  <linearGradient id="dash" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#6615ED"/><stop offset="1" stop-color="#470ACB"/>
+  </linearGradient>
+  <clipPath id="tileClip"><rect x="209" y="178" width="826" height="810" rx="223"/></clipPath>
+</defs>
+<g clip-path="url(#tileClip)">
+  <rect x="209" y="178" width="826" height="810" rx="223" fill="url(#tile)"/>
+  <path d="M 739,503 C 668,526 608,599 606,728 C 601,844 680,933 783,988 L 580,988 C 534,921 515,848 520,777 C 526,650 602,553 739,503 Z" fill="url(#sweep)"/>
+  <path d="M 400,446 C 400,382 445,337 519,337 H 724 C 826,337 906,405 906,500 C 906,579 856,639 784,663 L 938,827 H 813 C 787,827 768,815 750,795 L 624,651 C 648,609 682,571 727,568 C 760,565 787,539 787,504 C 787,472 761,446 725,446 Z" fill="#FFFFFF"/>
+  <path d="M 739,503 C 522,507 282,633 231,868 L 208,988 H 584 C 535,919 517,849 520,775 C 526,655 602,554 739,503 Z" fill="url(#road)"/>
+  <g fill="url(#dash)">
+    <path d="M 534,568 Q 560,552 586,544 L 609,548 Q 585,559 565,571 Z"/>
+    <path d="M 451,633 Q 475,607 502,588 L 534,591 Q 507,613 488,636 Z"/>
+    <path d="M 391,727 Q 409,690 430,663 H 468 Q 444,696 432,729 Z"/>
+    <path d="M 355,848 Q 362,800 377,762 H 421 Q 408,805 405,848 Z"/>
+  </g>
+</g>
+</svg>
